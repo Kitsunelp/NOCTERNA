@@ -1,6 +1,7 @@
 extends Node3D
 ## One tile owns its ground, collision and all seeded detail. The village and
 ## authored sites stay loaded independently of the terrain streaming window.
+const ATLAS = preload("res://world/atlas.gd")
 const SIZE := 80
 const HALF := 40
 const LIMIT := 12 # 25 tiles across
@@ -12,6 +13,11 @@ var pending: Array[Vector2i] = []
 var center := Vector2i(9999,9999)
 var materials: Dictionary
 var shapes := {}
+# A worker only computes private arrays. The game thread owns every node,
+# physics object and GPU upload, including the synchronous arrival tile.
+var _job := -1
+var _working_id := Vector2i.ZERO
+var _result := {}
 var noise := FastNoiseLite.new()
 
 func _init() -> void:
@@ -23,13 +29,19 @@ func river(x: float) -> float:
 	return -110.0 + smoothstep(8, 100, absf(x)) * (17*sin(x/60)+9*sin(x/31))
 
 func road(z: float) -> float:
+	return _route(z)*smoothstep(105,188,absf(absf(z)-480)) * smoothstep(29,96,absf(z-80))
+
+func _route(z: float) -> float:
 	var near := sin(z*0.11)*1.5
 	var far := 45*sin(z/84.0) + 16*sin(z/36.0)
 	far = lerpf(far,14.0,1.0-smoothstep(12,80,absf(z+204)))
 	far = lerpf(far,-60.0,1.0-smoothstep(25,130,absf(z+720)))
 	return lerpf(near,far,smoothstep(35,165,absf(z))) * smoothstep(14,90,absf(z+110))
 
-func height_at(x: float, z: float) -> float:
+func height_at(x: float,z: float) -> float:
+	return ATLAS.grade(x,z,_natural_height(x,z))
+
+func _natural_height(x: float, z: float) -> float:
 	var d := absf(z-river(x))
 	if d < 8:
 		return -1.18 * (1.0-smoothstep(4,8,d))
@@ -96,15 +108,38 @@ func stream(pos: Vector3) -> void:
 	if not pending.is_empty():
 		build(pending.pop_front())
 
+func stream_async(pos: Vector3) -> void:
+	update_center(pos)
+	if _job >= 0:
+		if not WorkerThreadPool.is_task_completed(_job):
+			return
+		WorkerThreadPool.wait_for_task_completion(_job)
+		_job = -1
+		if _distance(_working_id) <= RADIUS and not tiles.has(_working_id):
+			pending.erase(_working_id)
+			_install(_working_id,_result)
+		_result = {}
+	if not pending.is_empty():
+		_working_id = pending.pop_front()
+		_job = WorkerThreadPool.add_task(_prepare.bind(_working_id,_result),false,"NOCTERNA landscape")
+
+func _exit_tree() -> void:
+	if _job >= 0:
+		WorkerThreadPool.wait_for_task_completion(_job)
+		_job = -1
+
 func build(id: Vector2i) -> void:
-	var tile := Node3D.new()
-	add_child(tile)
-	tiles[id] = tile
+	var result := {}
+	_prepare(id,result)
+	_install(id,result)
+
+func _prepare(id: Vector2i,result: Dictionary) -> void:
 	var start := id*SIZE - Vector2i(HALF,HALF)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# One extra sample on each side keeps normals continuous across seams.
 	var heights := PackedFloat32Array()
+	var samples := PackedFloat32Array()
 	var stride := ROW+2
 	for j in range(-1,ROW+1):
 		for i in range(-1,ROW+1):
@@ -117,35 +152,70 @@ func build(id: Vector2i) -> void:
 			var p := (j+1)*stride+i+1
 			st.set_normal(Vector3(heights[p-1]-heights[p+1],2*STEP,heights[p-stride]-heights[p+stride]).normalized())
 			st.set_uv(Vector2(x,z)/120.0)
-			st.set_uv2(Vector2(x-mid,heights[p]))
+			var path_distance := absf(x-mid)
+			if absf(x)<566 and z > 52 and z < 108:
+				path_distance = minf(path_distance,absf(z-ATLAS.crossroad(x)))
+			st.set_uv2(Vector2(path_distance,heights[p]))
+			samples.append(heights[p]/STEP)
 			st.add_vertex(Vector3(x,heights[p],z))
 			if i < ROW-1 and j < ROW-1:
 				var k := j*ROW+i
 				for index in [k,k+1,k+ROW+1,k,k+ROW+1,k+ROW]:
 					st.add_index(index)
+	result.mesh = st.commit_to_arrays()
+	result.samples = samples
+	result.hits = []
+	result.batches = _scatter(id,start,result.hits)
+
+func _install(id: Vector2i,result: Dictionary) -> void:
+	var tile := Node3D.new()
+	var surface := ArrayMesh.new()
+	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,result.mesh)
 	var ground := MeshInstance3D.new()
-	ground.mesh = st.commit()
+	ground.mesh = surface
 	ground.material_override = _ground_paint()
 	tile.add_child(ground)
-	ground.create_trimesh_collision()
-	_scatter(tile,id,start)
+	var ground_body := StaticBody3D.new()
+	var surface_hit := CollisionShape3D.new()
+	var heightmap := HeightMapShape3D.new()
+	heightmap.map_width = ROW
+	heightmap.map_depth = ROW
+	heightmap.map_data = result.samples
+	surface_hit.shape = heightmap
+	surface_hit.scale = Vector3.ONE*STEP
+	surface_hit.position = Vector3(id.x*SIZE,0,id.y*SIZE)
+	ground_body.add_child(surface_hit)
+	ground.add_child(ground_body)
+	var body := StaticBody3D.new()
+	tile.add_child(body)
+	for entry in result.hits:
+		var hit := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = entry[1]
+		shape.height = entry[2]
+		hit.shape = shape
+		body.add_child(hit)
+		hit.position = entry[0]
+	_populate(tile,result.batches)
+	tiles[id] = tile
+	add_child(tile)
 
 func _ground_paint() -> Material:
 	return materials.grass
 
-func _scatter(tile: Node3D, id: Vector2i, start: Vector2i) -> void:
+func _scatter(id: Vector2i, start: Vector2i, hits: Array) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 178200 + id.x*10007 + id.y*7919
 	var batches := {}
 	for key in shapes:
 		batches[key] = []
 	var forest := Vector2(start+Vector2i(40,40)).distance_to(Vector2(0,-300)) < 175
-	var body := StaticBody3D.new()
-	tile.add_child(body)
 	var trees := 110 if forest else 26
 	for i in trees+1750:
 		var x := start.x+rng.randf()*SIZE
 		var z := start.y+rng.randf()*SIZE
+		if ATLAS.clear_plot(x,z):
+			continue
 		var big := i < trees+40
 		if absf(x-road(z)) < (4.0 if big else 2.1):
 			continue
@@ -172,13 +242,7 @@ func _scatter(tile: Node3D, id: Vector2i, start: Vector2i) -> void:
 		if i < trees:
 			var h := s*6
 			_put(batches.trunk,base+Vector3.UP*h*0.28,Vector3(0.65,h*0.75,0.65))
-			var hit := CollisionShape3D.new()
-			var shape := CylinderShape3D.new()
-			shape.radius = 0.29
-			shape.height = h*0.85
-			hit.shape = shape
-			body.add_child(hit)
-			hit.position = base+Vector3.UP*h*0.3
+			hits.append([base+Vector3.UP*h*0.3,0.29,h*0.85])
 			if rng.randf() < (0.78 if forest else 0.4):
 				_put(batches.pine,base+Vector3.UP*h*0.6,Vector3(4.6,4.4,4.6)*s)
 				_put(batches.pine_tip,base+Vector3.UP*h*0.87,Vector3(3.25,3.6,3.25)*s)
@@ -192,6 +256,9 @@ func _scatter(tile: Node3D, id: Vector2i, start: Vector2i) -> void:
 			_put(batches.grass,base-Vector3.UP*0.04,Vector3.ONE*s*0.54)
 			if noise.get_noise_2d(x*6,z*6)>0.34 or i%29 == 0:
 				_put(batches.flower,base+Vector3.UP*s*0.39,Vector3(0.16,0.12,0.16))
+	return batches
+
+func _populate(tile: Node3D,batches: Dictionary) -> void:
 	for key in batches:
 		var items: Array = batches[key]
 		if items.is_empty():

@@ -1,0 +1,473 @@
+extends "res://world/settlements.gd"
+## All transforms are town-local so the same plan can face its approach road.
+const MAP = preload("res://world/atlas.gd")
+var root := Node3D.new()
+var body := StaticBody3D.new()
+var rng := RandomNumberGenerator.new()
+var houses := 0
+var doors: Array[Transform3D] = []
+var site: int
+var street_lamps := 0
+
+func construct(scene, index: int) -> void:
+	site = index
+	realm = scene.realm_index
+	rng.seed = 6731+index*401+realm*71
+	root.name = MAP.TITLES[realm][index] if index<4 else "Crossroads"
+	scene.landscape.add_child(root)
+	root.position = MAP.position_of(index) if index<4 else Vector3(0,0,80)
+	root.rotation.y = MAP.YAW[index] if index<4 else 0.0
+	root.add_child(body)
+	if realm == 0:
+		var m: Dictionary = scene._materials
+		paint = {"wall":m.wall,"beam":m.wood,"roof":m.roof,"trim":m.stone,"lamp":m.window,"canopy":m.leaf,"ground":m.grass}
+	else:
+		paint = scene.terrain.palette.duplicate()
+	for entry in [["ochre","c59147"],["cloth","d4c49e"],["berry","a74352"],["teal","347277"],["slate","5b5966"],["grain","d9ad55"],["water","388899"]]:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(entry[1])
+		if entry[0]=="water":
+			m.roughness = 0.15
+			m.emission_enabled = true
+			m.emission = Color("14404d")
+		paint[entry[0]] = m
+	match index:
+		0: _capital()
+		1: _market()
+		2: _farms()
+		3: _canals()
+		4: _crossing()
+	frame = Transform3D.IDENTITY
+	if index<4:
+		_sign(Vector3(-5,2,MAP.GATE[index]-6),MAP.TITLES[realm][index])
+	_flush(root)
+	pieces.clear()
+	root.set_meta("houses",houses)
+	root.set_meta("doors",doors)
+
+func _hit(at: Vector3,size: Vector3,angle := 0.0) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var hit := CollisionShape3D.new()
+	hit.shape = shape
+	body.add_child(hit)
+	hit.transform = frame*Transform3D(Basis(Vector3.UP,angle),at)
+
+func _block(key: String,p: Vector3,s: Vector3) -> void:
+	_box(key,p,s)
+	_hit(p,s)
+
+func _sign(p: Vector3,title: String) -> void:
+	_box("beam",p,Vector3(4.2,0.95,0.19))
+	for x in [-1.85,1.85]:
+		_box("trim",p+Vector3(x,-0.9,0),Vector3(0.14,2.65,0.15))
+	var label := Label3D.new()
+	label.text = title
+	label.font_size = 46
+	label.pixel_size = minf(0.009,0.135/title.length())
+	label.outline_size = 7
+	label.modulate = Color("ffdc9d")
+	label.double_sided = true
+	label.visibility_range_end = 48
+	root.add_child(label)
+	label.transform = frame*Transform3D(Basis.IDENTITY,p+Vector3.BACK*0.115)
+
+func _pave(x: float,z: float,w: float,d: float,y := 0.022) -> void:
+	_box("trim",Vector3(x,y-0.04,z),Vector3(w,0.08,d))
+
+func _lamp(p: Vector3) -> void:
+	street_lamps += 1
+	_hit(p+Vector3.UP*1.4,Vector3(0.18,2.8,0.18))
+	_box("beam",p+Vector3.UP*1.4,Vector3(0.14,2.8,0.14))
+	_box("trim",p+Vector3.UP*0.34,Vector3(0.37,0.68,0.37))
+	_add("orb","lamp",p+Vector3.UP*2.95,Vector3(0.52,0.74,0.52))
+	_add("cone","roof",p+Vector3.UP*3.42,Vector3(0.88,0.44,0.88))
+	if street_lamps%4 == 1:
+		var light := OmniLight3D.new()
+		light.light_color = paint.lamp.albedo_color if realm else Color("ffba76")
+		light.light_energy = 1.5
+		light.omni_range = 8.0
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 28
+		light.distance_fade_length = 10
+		root.add_child(light)
+		light.position = frame*(p+Vector3.UP*2.8)
+
+func _house_at(x: float,z: float,yaw: float,levels: int,open: bool) -> void:
+	var old := frame
+	frame = frame*Transform3D(Basis(Vector3.UP,yaw),Vector3(x,0,z))
+	houses += 1
+	var h := 3.45+2.74*(levels-1)+rng.randf_range(0,0.68)
+	var facing := "wall" if houses%5 else "cloth"
+	var cap := "roof" if houses%4 or realm>=4 else "slate"
+	if open:
+		doors.append(root.transform*frame)
+		_block(facing,Vector3(0,h/2,-2.89),Vector3(7,h,0.22))
+		for s in [-1,1]:
+			_block(facing,Vector3(s*3.39,h/2,0),Vector3(0.22,h,5.7))
+			_block(facing,Vector3(s*2.25,h/2,2.89),Vector3(2.5,h,0.22))
+		_block(facing,Vector3(0,(h+2.6)/2,2.89),Vector3(2,h-2.6,0.22))
+		_box("beam",Vector3(0,0.022,0),Vector3(7,0.08,6))
+		_box("beam",Vector3(0,3.15,0),Vector3(7,0.18,6))
+		_box("berry" if houses%2 else "teal",Vector3(0,0.07,0.5),Vector3(1.74,0.012,4.44))
+		_block("beam",Vector3(0,0.48,-1.37),Vector3(4,0.96,0.78))
+		_box("trim",Vector3(0,1,-1.37),Vector3(4.2,0.1,0.91))
+		_box("beam",Vector3(0,1.68,-2.6),Vector3(4.7,0.1,0.34))
+		for j in range(-3,4):
+			_add("orb",["grain","berry","teal"][j%3],Vector3(j*0.59,1.99,-2.53),Vector3(0.39,0.57,0.39))
+		for s in [-1,1]:
+			_add("orb","lamp",Vector3(s*0.92,2.32,3.32),Vector3(0.3,0.52,0.3))
+			_add("orb","lamp",Vector3(s*2.64,2.12,-2.55),Vector3(0.42,0.7,0.42))
+		_box("ochre",Vector3(0,2.8,3.35),Vector3(2.7,0.15,1.1))
+	else:
+		_block(facing,Vector3(0,h/2,0),Vector3(7,h,6))
+		_box("beam",Vector3(0,1.21,3.06),Vector3(1.55,2.42,0.13))
+		_box("ochre",Vector3(0.49,1.16,3.16),Vector3.ONE*0.12)
+		_box("trim",Vector3(0,0.25,0),Vector3(7.14,0.5,6.15))
+	_box("beam",Vector3(0,h,0),Vector3(7.42,0.23,6.36))
+	for s in [-1,1]:
+		for end in [-1,1]:
+			_box("beam",Vector3(s*3.47,h/2,end*2.97),Vector3(0.21,h,0.21))
+		for level in levels:
+			var y := 1.58+level*2.74
+			var glow := "lamp" if rng.randf()>0.26 or open else "slate"
+			_box("beam",Vector3(s*2.12,y,3.04),Vector3(1.34,1.56,0.12))
+			_box(glow,Vector3(s*2.12,y,3.12),Vector3(1.09,1.27,0.08))
+			_box("beam",Vector3(s*2.12,y,3.18),Vector3(0.09,1.36,0.08))
+			_box("beam",Vector3(s*2.12,y,3.18),Vector3(1.15,0.09,0.08))
+			_box(glow,Vector3(s*3.54,y,0),Vector3(0.09,1.36,0.88))
+			_box("beam",Vector3(s*3.56,y-0.72,0),Vector3(0.19,0.14,1.28))
+			_box("beam",Vector3(s*2.12,y+1.05,3.11),Vector3(2.78,0.15,0.19))
+		if levels>1:
+			_box("beam",Vector3(0,3.03,s*3.02),Vector3(7.18,0.18,0.21))
+	match realm:
+		0,4:
+			var rise := 3.2 if realm==0 else 4.2
+			_add("gable",facing,Vector3(0,h+rise/2,0),Vector3(7,rise,6))
+			for s in [-1,1]:
+				_box(cap,Vector3(s*1.92,h+rise*0.46,0),Vector3(5.42 if realm==0 else 6.4,0.23,7.24),-s*atan(rise/3.5))
+				_box("beam",Vector3(s*1.92,h+rise*0.46,3.64),Vector3(5.55 if realm==0 else 6.6,0.21,0.17),-s*atan(rise/3.5))
+				_box("beam",Vector3(s*1.12,h+1.04,3.04),Vector3(0.15,2.35,0.16),s*0.48)
+			_box("trim",Vector3(2.1,h+1.55,-1.41),Vector3(0.73,3.84,0.76))
+			_box("beam",Vector3(0,h+rise/2,3.06),Vector3(0.19,rise,0.18))
+			if realm==4:
+				for j in 6:
+					_box("beam",Vector3(0,0.26+j*0.5,-3),Vector3(7.52,0.21,0.28))
+		1:
+			_add("gable",cap,Vector3(0,h+2.36,0),Vector3(7.8,4.86,6.7))
+			_add("orb","lamp",Vector3(0,h+1.45,3.4),Vector3(1.38,1.38,0.2))
+			for s in [-1,1]:
+				_add("cone","beam",Vector3(s*3.48,h+1.2,3),Vector3(1.38,3.15,1.38))
+				_box("trim",Vector3(s*0.49,3.16,3.21),Vector3(0.13,1.48,0.17),s*0.75)
+		2:
+			_eaves(h+0.68,0.92)
+			if levels>=2:
+				_eaves(3.8,0.96)
+			for s in [-1,1]:
+				_add("orb","lamp",Vector3(3.22*s,2.64,3.52),Vector3(0.66,0.87,0.66))
+		3:
+			_add("orb",cap,Vector3(0,h,0),Vector3(6.5,5,6))
+			_add("cone","ochre",Vector3(0,h+3,0),Vector3(0.67,1.2,0.67))
+			for s in [-1,1]:
+				_add("column","trim",Vector3(3*s,h/2,3.39),Vector3(0.53,h,0.53))
+			_add("gable","wall",Vector3(0,h+0.66,3.5),Vector3(8,1.44,1.4))
+		5:
+			_add("orb",cap,Vector3(0,h,0),Vector3(8.4,5.4,7.5))
+			for j in range(-2,3):
+				_add("cone","beam",Vector3(j*1.41,h+1.8,0),Vector3(1.58,6-abs(j),2),Vector3(0,0,-j*0.18))
+			for s in [-1,1]:
+				_box("trim",Vector3(s*1.66,h/2,3.38),Vector3(0.16,h*1.2,0.22),s*0.31)
+	frame = old
+
+func _spire(p: Vector3,h: float,r: float) -> void:
+	_add("column","wall",p+Vector3.UP*h/2,Vector3(r*2,h,r*2))
+	_hit(p+Vector3.UP*h/2,Vector3(r*1.79,h,r*1.79))
+	for y in [0.48,h*0.63,h-0.42]:
+		_add("column","beam",p+Vector3.UP*y,Vector3(r*2.15,0.48,r*2.15))
+	for i in 8:
+		var a := TAU*i/8
+		_add("box","lamp",p+Vector3(sin(a)*r,h-2.18,cos(a)*r),Vector3(0.56,1.87,0.22),Vector3(0,a,0))
+	match realm:
+		2:
+			var old := frame
+			frame.origin = old*p
+			_eaves(h,0.31*r)
+			_eaves(h+1.6,0.23*r)
+			frame = old
+		3,5:
+			_add("orb","roof",p+Vector3.UP*h,Vector3(2.25*r,2.3*r,2.25*r))
+			_add("cone","trim",p+Vector3.UP*(h+r),Vector3(1.1,4,1.1))
+		_:
+			_add("cone","roof",p+Vector3.UP*(h+r),Vector3(r*2.52,r*2.51,r*2.52))
+			_box("beam",p+Vector3.UP*(h+2.6*r),Vector3(0.11,3.6,0.11))
+			_box("berry",p+Vector3(1,h+2.6*r+1,0),Vector3(2,1.38,0.12))
+
+func _stall(x: float,z: float,angle: float,num: int) -> void:
+	var old := frame
+	frame = frame*Transform3D(Basis(Vector3.UP,angle),Vector3(x,0,z))
+	_block("beam",Vector3(0,0.48,0),Vector3(4.12,0.96,1.52))
+	for side in [-1,1]:
+		_box("beam",Vector3(side*1.95,1.54,0),Vector3(0.15,3,0.16))
+	for i in range(-4,5):
+		var stripe := "cloth" if i%2 else ("berry" if num%2 else "teal")
+		_add("box",stripe,Vector3(i*0.52,2.85,0),Vector3(0.52,0.12,2.95),Vector3(0.18,0,0))
+		_box(stripe,Vector3(i*0.52,2.39,1.45),Vector3(0.52,0.42,0.09))
+		for j in 3:
+			_add("orb",["grain","berry","canopy"][(i+num+6)%3],Vector3(i*0.42,1.12,j*0.39-0.39),Vector3.ONE*0.34)
+	frame = old
+
+func _capital() -> void:
+	# Four uninterrupted gates, two boulevards and twelve smaller streets.
+	for k in 4:
+		frame.basis = Basis(Vector3.UP,k*PI/2)
+		for s in [-1,1]:
+			_block("trim",Vector3(43*s,2.63,80),Vector3(74,5.26,1.9))
+			_spire(Vector3(s*7,0,80),11,2.65)
+			for j in 23:
+				_box("trim",Vector3(s*(10+j*3.02),5.85,80),Vector3(1.36,1.42,2))
+		_spire(Vector3(80,0,80),14,3.4)
+		_block("wall",Vector3(0,8.26,80),Vector3(12,3,3.6))
+		_add("gable","roof",Vector3(0,11,80),Vector3(13,3,4.3))
+		_add("orb","lamp",Vector3(0,8.35,81.9),Vector3(1.66,1.66,0.18))
+		_pave(0,43,10,92)
+		for i in 5:
+			_lamp(Vector3(-5.2,0,13+i*14))
+		# A block occupies one quadrant and rotates with its city gate.
+		for lane in 3:
+			var x := 10.0+lane*24
+			_pave(x+9,40,6,75,0.028)
+			for lot in 5:
+				var z := 13.0+lot*13
+				var floors := rng.randi_range(2,4) if realm in [0,1,3] else rng.randi_range(1,3)
+				_house_at(x,z,PI/2,floors,lot==2 or (lane==0 and lot==0))
+				if lane<2 and lot!=2:
+					_house_at(x+16,z,-PI/2,rng.randi_range(1,3),false)
+		_pave(39,39,75,5,0.034)
+		_stall(4,25,PI/2,k)
+	frame = Transform3D.IDENTITY
+	_pave(0,0,25,25,0.044)
+	# Place the monument above a walkable crossing.
+	for s in [-1,1]:
+		for t in [-1,1]:
+			_spire(Vector3(7*s,0,7*t),20,2.28)
+	_box("wall",Vector3(0,15,0),Vector3(15,4,15))
+	_crown()
+	for i in 4:
+		frame.basis = Basis(Vector3.UP,i*PI/2)
+		for side in [-1,1]:
+			for j in 4:
+				var at := Vector3(side*6.35,0,17.5+j*14)
+				_box("beam",at+Vector3.UP*0.45,Vector3(0.57,0.82,2.6))
+				_add("orb","canopy",at+Vector3.UP*1.1,Vector3(0.96,1.08,2.65))
+				_box("trim",at+Vector3.UP*0.78,Vector3(0.68,0.21,2.76))
+		for z in [18,47,70]:
+			_box("beam",Vector3(0,5.12,z),Vector3(13,0.08,0.09))
+			for j in range(-5,6):
+				_add("cone","berry" if j%2 else "ochre",Vector3(j,4.64,z),Vector3(0.72,1,0.15),Vector3(PI,0,0))
+	frame = Transform3D.IDENTITY
+
+func _crown() -> void:
+	# The central landmark is visible above the gate even before entry.
+	match realm:
+		0:
+			_box("wall",Vector3(0,21,0),Vector3(11,10,11))
+			_add("gable","roof",Vector3(0,29,0),Vector3(13,6,13))
+			for i in 4:
+				frame.basis = Basis(Vector3.UP,i*PI/2)
+				_add("orb","ochre",Vector3(0,21,5.59),Vector3(7,7,0.24))
+				_add("orb","lamp",Vector3(0,21,5.75),Vector3(6.26,6.26,0.16))
+				for n in 12:
+					var a := n*TAU/12
+					_box("beam",Vector3(sin(a)*2.66,21+cos(a)*2.66,5.88),Vector3(0.18,0.48,0.11),-a)
+				_box("beam",Vector3(0,22.2,5.89),Vector3(0.2,2.54,0.12))
+				_box("beam",Vector3(0.79,21.36,5.9),Vector3(1.87,0.25,0.14),0.43)
+		1:
+			_add("column","beam",Vector3(0,23,0),Vector3(12,16,12))
+			for i in 12:
+				frame.basis = Basis(Vector3.UP,i*TAU/12)
+				_add("orb","lamp",Vector3(0,23,6.02),Vector3(1.21,10,0.6))
+				_add("cone","trim",Vector3(0,31,6.5),Vector3(2,12,2))
+			_add("cone","roof",Vector3(0,41,0),Vector3(14,23,14))
+		2:
+			for tier in 5:
+				var y := 17.0+tier*4.2
+				var width := 13.0-tier*1.78
+				_box("beam",Vector3(0,y,0),Vector3(width,5,width))
+				_box("lamp",Vector3(0,y,0),Vector3(width+0.25,1.15,width+0.25))
+				_eaves(y+2.65,width/7.8)
+			_add("cone","ochre",Vector3(0,40,0),Vector3(1.8,8,1.8))
+		3:
+			_add("column","trim",Vector3(0,19,0),Vector3(13,6,13))
+			_add("orb","roof",Vector3(0,22,0),Vector3(14,12,14))
+			for i in 32:
+				var a := TAU*i/32
+				_box("ochre",Vector3(10*cos(a),32+10*sin(a),0),Vector3(0.46,2.1,0.49),a)
+			_add("orb","lamp",Vector3(0,33,0),Vector3.ONE*6.7)
+		4:
+			for i in 5:
+				_add("cone","roof",Vector3(0,20+i*4,0),Vector3(24-i*4,10,24-i*4))
+				_add("column","beam",Vector3(0,18+i*4,0),Vector3(16-i*3,5,16-i*3))
+			_add("orb","lamp",Vector3(0,41,0),Vector3(1.9,3.3,1.9))
+		5:
+			for i in 10:
+				var a := i*TAU/10
+				_add("cone","trim",Vector3(7*sin(a),27,7*cos(a)),Vector3(3,29,3),Vector3(-cos(a)*0.23,0,sin(a)*0.23))
+			_add("orb","lamp",Vector3(0,29,0),Vector3(11,11,11))
+			_add("orb","beam",Vector3(0,29,5.2),Vector3(2,8,1.4))
+	frame = Transform3D.IDENTITY
+
+func _market() -> void:
+	for ring in 3:
+		var r := 26.0+ring*19
+		var count := 12+ring*8
+		for i in count:
+			var a := TAU*(i+0.5)/count
+			frame.basis = Basis(Vector3.UP,a)
+			_house_at(0,r,PI,1+((i+ring)%2),i%4==0)
+			_pave(0,r-8,TAU*(r-8)/count+1.8,4,0.023+0.002*(i%2))
+			if i%2==0:
+				_lamp(Vector3(3,0,r-5))
+	for i in 4:
+		frame.basis = Basis(Vector3.UP,i*PI/2)
+		_pave(0,37,3.2,74,0.04)
+		for s in [-1,1]:
+			_stall(s*7,10,PI,i+int(s))
+		_spire(Vector3(7,0,75),10,2.1)
+	frame = Transform3D.IDENTITY
+	_add("column","trim",Vector3(0,0.03,0),Vector3(30,0.05,30))
+	_add("column","water",Vector3(0,0.42,0),Vector3(8,0.68,8))
+	_hit(Vector3(0,0.42,0),Vector3(7.2,0.84,7.2))
+	for i in 12:
+		var a := TAU*i/12
+		_add("column","wall",Vector3(sin(a)*4,0.5,cos(a)*4),Vector3(0.6,1,0.6))
+		_box("ochre",Vector3(4*cos(a),7+4*sin(a),0),Vector3(0.39,2.17,0.46),a)
+	_add("orb","lamp",Vector3(0,7,0),Vector3.ONE*3.6)
+
+func _farms() -> void:
+	_pave(0,0,6,164)
+	for s in [-1,1]:
+		for i in 8:
+			var z := -60.0+i*17
+			_house_at(s*(10+rng.randf_range(0,3)),z,-s*PI/2,1+i%2,i%3==1)
+			_lamp(Vector3(s*4,0,z))
+		for row in 3:
+			var z := -49.0+row*46
+			_pave(s*42,z+17,80,4,0.03)
+			for i in 3:
+				_house_at(s*(29+i*15),z+10,0,1,i==1)
+			for i in 14:
+				var x: float = s*(26.0+i*2.34)
+				var crop: String = ["grain","berry","canopy","cloth","canopy","teal"][realm]
+				_box("beam",Vector3(x,0.1,z-7),Vector3(1.9,0.2,19))
+				for j in 9:
+					var h := rng.randf_range(0.38,1.06)
+					_add("orb",crop,Vector3(x,h*0.38,z-15+j*2),Vector3(1.95,h,2.05))
+			# Leaning sail frames on two grain mills.
+			if row==1:
+				var p := Vector3(s*73,0,z)
+				_spire(p,11,3)
+				for j in 4:
+					var a := j*PI/2+0.55
+					_box("cloth",p+Vector3(-sin(a)*3.8,8+cos(a)*3.8,3.52),Vector3(1.16,6,0.14),a)
+					_box("beam",p+Vector3(-sin(a)*3.4,8+cos(a)*3.4,3.44),Vector3(0.16,6.8,0.2),a)
+			else:
+				for j in 5:
+					var p := Vector3(s*72,0,z-13+j*6)
+					_add("column","beam",p+Vector3.UP*1.8,Vector3(0.61,3.6,0.61))
+					_add("orb","canopy",p+Vector3.UP*4,Vector3(4,3.75,4))
+
+func _canals() -> void:
+	_pave(0,0,6,166)
+	for s in [-1,1]:
+		_box("water",Vector3(s*20,-0.34,0),Vector3(7.8,0.09,133))
+		for x in [s*14,s*26]:
+			_pave(x,0,4,142,0.032)
+		for z in [-44,0,44]:
+			_box("beam",Vector3(s*20,0.016,z),Vector3(10,0.08,5.7))
+			for end in [-1,1]:
+				_box("trim",Vector3(s*20,1,z+2.69*end),Vector3(9.3,0.17,0.19))
+				for i in 4:
+					_box("beam",Vector3(s*20-4+i*2.67,0.52,z+2.69*end),Vector3(0.19,1.06,0.19))
+			_lamp(Vector3(s*26,0,z+3))
+		for j in 3:
+			_pave(s*48,j*44-44,54,4.8,0.026+j*0.001)
+			_pave(s*9,j*44-44,14,4.8,0.03)
+		for lane in 4:
+			var x: float = s*[8.0,33.0,47.0,64.0][lane]
+			if lane==2:
+				_pave(s*55,0,6,144,0.035)
+			for j in 8:
+				var z: float = [-62,-52,-30,-15,15,30,52,62][j]
+				_house_at(x,z,(1 if lane%2==0 else -1)*s*PI/2,rng.randi_range(1,3),j==2 or j==5)
+		for z in [-68,68]:
+			_spire(Vector3(s*38,0,z),15,2.8)
+		for j in 4:
+			var p := Vector3(s*20,-0.13,-32+j*21)
+			_add("orb","beam",p,Vector3(2,0.72,6))
+			_box("beam",p+Vector3.UP*1.86,Vector3(0.1,4.1,0.1))
+			_box("cloth",p+Vector3(0.04,2.52,0.76),Vector3(0.12,1.9,1.58))
+
+# A local trading district roughly fifty metres south of the original spawn.
+func _crossing() -> void:
+	_pave(0,0,5,54)
+	_pave(0,0,93,5,0.033)
+	for side in [-1,1]:
+		for bank in [-1,1]:
+			for i in 4:
+				_house_at(side*(10+i*10),bank*(10+rng.randf_range(0,1.7)),PI if bank>0 else 0,1+(i+realm)%2,i==1)
+			_house_at(11*side,bank*22,-side*PI/2,2,true)
+			_lamp(Vector3(4*side,0,bank*7))
+			_lamp(Vector3(38*side,0,bank*4.5))
+			_stall(28*side,bank*20,0,side+bank)
+			_spire(Vector3(41*side,0,bank*22),7,2)
+			for j in 3:
+				var p := Vector3(side*(18+j*4),0,bank*24)
+				_add("column","beam",p+Vector3.UP*1.8,Vector3(0.45,3.6,0.45))
+				_add("orb","canopy",p+Vector3.UP*4,Vector3(3.8,3.3,3.8))
+		_sign(Vector3(side*6,2,side*4.5),MAP.TITLES[realm][1 if side>0 else 3])
+	frame = Transform3D.IDENTITY
+
+# Small, deliberately distant sites reached only by exploring beyond the towns.
+func relics(scene) -> void:
+	for k in 2:
+		var p: Vector2 = MAP.RELICS[k]
+		var site_root := Node3D.new()
+		site_root.name = MAP.RUINS[realm][k]
+		scene.landscape.add_child(site_root)
+		site_root.position = Vector3(p.x,scene.ground_height(p.x,p.y),p.y)
+		body = StaticBody3D.new()
+		site_root.add_child(body)
+		frame = Transform3D.IDENTITY
+		_pave(0,0,34,34)
+		_sign(Vector3(-5,2,20),site_root.name)
+		var h := 3.0+realm
+		if k==0:
+			for i in 14:
+				if i in [3,4,10,11]:
+					continue
+				var a := TAU*i/14
+				var at := Vector3(16*cos(a),0,16*sin(a))
+				_spire(at,6+float(i*5%11),1.8)
+			for j in 3:
+				var r := 3.8+j*1.33
+				for i in 18:
+					var a := TAU*i/18
+					var tilt := Vector3(cos(a)*r,sin(a)*r,0).rotated(Vector3.UP,j*PI/3)
+					_add("box","ochre",tilt+Vector3.UP*10,Vector3(0.31,r*0.36,0.31),Vector3(0,j*PI/3,a))
+			_add("orb","lamp",Vector3(0,10,0),Vector3.ONE*4.1)
+		else:
+			for side in [-1,1]:
+				for j in 7:
+					var pos := Vector3(side*7,0,j*5-15)
+					var ht := h+(j%3)*2.35
+					_add("column","wall",pos+Vector3.UP*ht/2,Vector3(1.52,ht,1.52))
+					_hit(pos+Vector3.UP*ht/2,Vector3(1.45,ht,1.45))
+					_box("trim",pos+Vector3.UP*ht,Vector3(2.4,0.8,2.4))
+					if j%3==2:
+						_box("beam",pos+Vector3(-side*3.45,ht+2.64,0),Vector3(9.1,0.75,1.18),-side*0.57)
+			_spire(Vector3(0,0,-19),15,2.7)
+			_block("trim",Vector3(0,0.41,0),Vector3(4.4,0.82,3.2))
+			_add("cone","lamp",Vector3(0,2.84,0),Vector3(1.5,3,1.5))
+			_add("cone","lamp",Vector3(0,1.62,0),Vector3(1.5,0.94,1.5),Vector3(PI,0,0))
+		_flush(site_root)
+		pieces.clear()

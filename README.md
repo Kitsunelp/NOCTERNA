@@ -1,4 +1,4 @@
-# NOCTERNA — Six Realms v0.5.1
+# NOCTERNA — The Great Roads • v0.5.2
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -6,13 +6,52 @@ rendered without intentionally reducing the 3D resolution.
 
 ## Run the demo
 
-1. Switch to the realms-v0.5.1 branch in GitHub Desktop or extract its ZIP.
+1. Switch to the world-v0.5.2 branch in GitHub Desktop or extract its ZIP.
 2. Open Godot 4.8 (the version used to test this prototype).
 3. In the Project Manager, click **Import**, select the extracted
    `project.godot`, and open the project.
 4. Press F6 only if the lookdev scene is open, or press **F5** from anywhere to run.
 
 No plugins, external accounts, assets or network access are required.
+
+## The Great Roads
+
+Press **Tab** to see your location on the atlas. Click a destination in the list
+or use the keys below. Distances are straight-line metres to settlement centres.
+You arrive at the near gate facing into town. Tab or Escape closes the map.
+**R** returns to the starter village. Use **T** until noon for a daylight tour.
+
+| Realm | I • North | L • East | K • South | J • West |
+| --- | --- | --- | --- | --- |
+| Verdant | Crownmere | Bellfair | Barley Cross | Millwater |
+| Umbral | Vesperhold | Cinder Exchange | Thornfield | Black Quay |
+| Somnari | Moon Stair | Paper Garden | Plum Terrace | Mirror Run |
+| Celestial | Helion | The Orrery | Laurel Fields | Glasswater |
+| Silent | Winterfast | Hearthring | Pale Acres | Rimehaven |
+| Abyssal | The Carapace | Molt Basin | Spore Orchard | Veinmouth |
+
+For a walking tour, head north from spawn through the starter settlement toward
+the capital. Verdant's route crosses the river and runs past the windmill and
+watchtower. For the other roads, turn around at spawn and walk 52 metres south
+to the crossroads. Turn east for the ring market or west for the canal bridges.
+Continuing south takes you past crop rows and mills. Two ruins in the northwest
+and southeast are marked with mint circles. They can only be reached on foot.
+
+Gold awnings and two lamps mark walk-in ground floors at the new sites.
+The other doors are closed. These buildings and stalls are scenery with collision
+and shelter. They do not yet have NPCs, commerce, or quests.
+
+Each 2 × 2 km realm gains 270 buildings across five districts. The four regional
+plans and crossroads repeat across realms, with realm-specific building styles,
+names, colours, heights and capital monuments. The outer hills remain wilderness.
+
+| District | Buildings | Walk-in |
+| --- | ---: | ---: |
+| Northern capital | 92 | 16 |
+| Eastern market | 60 | 15 |
+| Southern farms | 34 | 12 |
+| Western canals | 64 | 16 |
+| Crossroads | 20 | 8 |
 
 ### Controls
  
@@ -44,14 +83,15 @@ The map covers 2 km × 2 km. In world/verdant.gd each tile is 80 m wide.
 The player starts in tile (0,0). Crossing a tile border changes the active
 square of up to 49 tiles. Each new tile gets its own seed from its coordinates.
 This keeps trunk positions stable even when you return from another direction.
-The ground mesh also supplies collision. Plants are batched by shape using
-MultiMesh. Small rocks and bushes are decorative. The village and landmark
-structures stay loaded. Tile creation runs on the main thread and may cause
-brief pauses. Distant tiles fill in over several frames after fast travel.
+Heightmap collision uses the terrain samples. Plants are batched by shape using
+MultiMesh. Small rocks and bushes are decorative. Starter buildings, the crossroads and ruins stay loaded. Only a nearby regional
+town loads. A worker prepares surrounding terrain data. The main thread installs
+tiles and builds towns. Expect some distant scenery to fill in after fast travel
+and a possible brief hitch as a new town appears.
 
 ## Visual direction
 
-Each key loads its own landscape and settlement. Terrain extends 2 km across, with most structures near the arrival road. The 28 new homes have furnished ground floors. The landmarks are scenery.
+Each key loads its own landscape and settlement. Terrain extends 2 km across, with four regional towns beyond each starter village. The 28 original non-Verdant homes have furnished ground floors. The landmarks are scenery.
 
 - **2 Belfry Row** — paired Gothic spires, pointed windows and reading rooms.
 - **3 Lantern Reach** — layered eaves, lanterns, gates and a pagoda.
@@ -125,10 +165,11 @@ godot --headless --path . --script res://tests/player.gd
 godot --headless --path . --script res://tests/verdant.gd
 godot --headless --path . --script res://tests/climate.gd
 godot --headless --path . --script res://tests/realms.gd
+godot --headless --path . --script res://tests/streaming.gd
+godot --headless --path . --script res://tests/routes.gd
+godot --headless --path . --script res://tests/atlas.gd
+godot --headless --path . --script res://tests/towns.gd
 ```
 
 The workspace had no working graphical display. Shader appearance and GPU
 compilation, frame rate, shadows and 4K behavior still need testing on your PC.
-This is a Godot visual prototype even though the original NOCTERNA design brief
-listed Unreal Engine 5 as its preferred eventual engine. The profiles are
-a design-direction experiment, not a commitment to change engines.

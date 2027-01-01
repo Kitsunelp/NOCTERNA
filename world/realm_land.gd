@@ -8,12 +8,18 @@ func configure(index: int, colors: Dictionary) -> void:
 	realm = index
 	palette = colors
 	noise.seed = 2410+index*913
-	ground_material = palette.ground
+	var road_paint := ShaderMaterial.new()
+	road_paint.shader = preload("res://world/roads.gdshader")
+	road_paint.set_shader_parameter("paint",palette.ground.albedo_texture)
+	road_paint.set_shader_parameter("ground_tint",palette.ground.albedo_color)
+	road_paint.set_shader_parameter("paving",palette.trim.albedo_color)
+	ground_material = road_paint
 
-func road(z: float) -> float:
-	return smoothstep(40,120,absf(z))*sin(z/(32.0+realm*9))*27
+func _route(z: float) -> float:
+	var bypass := smoothstep(17,28,-z)*(1-smoothstep(38,70,-z))
+	return lerpf(smoothstep(40,120,absf(z))*sin(z/(32.0+realm*9))*27,13.0,bypass)
 
-func height_at(x: float,z: float) -> float:
+func _natural_height(x: float,z: float) -> float:
 	var r := Vector2(x,z).length()
 	if r < 44:
 		return 0
@@ -22,21 +28,19 @@ func height_at(x: float,z: float) -> float:
 	match realm:
 		1: y = 13*n + 7*cos(x/19.0) + 0.018*r
 		2: y = 18*n + 5*sin(z/26+x/34)
-		3: y = -22*smoothstep(46,95,r)+13*n+8*sin(x/30)*cos(z/43)
-		4: y = maxf(0,absf(x)-130)*0.055+24*absf(n)*smoothstep(80,180,r)
+		3: y = -16*smoothstep(52,145,r)+8*n+5*sin(x/30)*cos(z/43)
+		4: y = maxf(0,absf(x)-130)*0.055+13*(sqrt(n*n+0.027)-0.16)*smoothstep(80,180,r)
 		5: y = 19*n+8*sin(r/23)+6*cos(x/18)
 	return y*smoothstep(44,105,r)
 
-func _scatter(tile: Node3D,id: Vector2i,start: Vector2i) -> void:
+func _scatter(id: Vector2i,start: Vector2i,hits: Array) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = noise.seed+id.x*991+id.y*4729
 	var parts := {"trunk":[],"pine":[],"rock":[],"crown":[]}
-	var body := StaticBody3D.new()
-	tile.add_child(body)
 	for i in [0,30,60,12,46,34][realm]:
 		var x := start.x+rng.randf()*SIZE
 		var z := start.y+rng.randf()*SIZE
-		if (absf(x)<30 and absf(z)<40) or absf(x-road(z))<3:
+		if ATLAS.clear_plot(x,z) or (absf(x)<30 and absf(z)<40) or absf(x-road(z))<3:
 			continue
 		var p := Vector3(x,height_at(x,z),z)
 		var h := rng.randf_range(3.5,9)
@@ -62,13 +66,10 @@ func _scatter(tile: Node3D,id: Vector2i,start: Vector2i) -> void:
 				width = 0.68
 				_put(parts.trunk,p+Vector3.UP*h*0.34,Vector3(1.6,h,1.6))
 				_put(parts.crown,p+Vector3.UP*h*0.9,Vector3(1.7,h*0.46,1.7))
-		var hit := CollisionShape3D.new()
-		var shape := CylinderShape3D.new()
-		shape.radius = width
-		shape.height = h
-		hit.shape = shape
-		body.add_child(hit)
-		hit.position = p+Vector3.UP*h*0.36
+		hits.append([p+Vector3.UP*h*0.36,width,h])
+	return parts
+
+func _populate(tile: Node3D,parts: Dictionary) -> void:
 	for key in parts:
 		var items: Array = parts[key]
 		if items.is_empty():

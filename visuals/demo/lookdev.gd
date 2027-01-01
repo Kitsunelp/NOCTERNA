@@ -9,6 +9,9 @@ const LOOKS: Array[Resource] = [
 	preload("res://visuals/presets/abyssal.tres")
 ]
 const SETTLEMENTS = preload("res://world/settlements.gd")
+const MAP = preload("res://world/atlas.gd")
+var town
+var atlas := preload("res://world/travel.gd").new()
 var terrain: Node3D
 var info := Label.new()
 var renderer: NocternaRealmRenderer
@@ -40,6 +43,11 @@ func _ready() -> void:
 	add_child(player)
 	camera = player.eyes
 	_make_hud()
+	var map_layer := CanvasLayer.new()
+	map_layer.layer = 6
+	add_child(map_layer)
+	map_layer.add_child(atlas)
+	atlas.setup(self)
 	select_realm(0)
 
 func ground_height(x: float, z: float) -> float:
@@ -298,6 +306,11 @@ func _make_hud() -> void:
 	info.add_theme_font_size_override("font_size",12)
 	info.modulate = Color("#a9b5bf")
 	box.add_child(info)
+	var route_hint := Label.new()
+	route_hint.text = "Tab   Road atlas   •   I / J / K / L   Towns"
+	route_hint.add_theme_font_size_override("font_size",13)
+	route_hint.modulate = Color("edc483")
+	box.add_child(route_hint)
 	add_child(climate)
 	climate.setup(box)
 	var controls := Label.new()
@@ -325,6 +338,8 @@ func select_realm(index: int) -> void:
 
 func _swap_world() -> void:
 	# Detach now so old colliders cannot overlap the new arrival point.
+	town = null
+	climate.town_doors.clear()
 	_windmill = null
 	for old in [terrain,landscape]:
 		if is_instance_valid(old):
@@ -350,6 +365,12 @@ func _swap_world() -> void:
 			_solid(Vector3(side*1000,0,0),Vector3(1,300,2002))
 			_solid(Vector3(0,0,side*1000),Vector3(2002,300,1))
 		info.text = SETTLEMENTS.NAMES[realm_index]+"    •    R Arrival"
+	var crossing := preload("res://world/city.gd").new()
+	crossing.construct(self,4)
+	crossing.relics(self)
+	climate.crossing.clear()
+	for door in crossing.doors:
+		climate.crossing.append(door.affine_inverse())
 	climate.realm = realm_index
 	climate.homes.clear()
 	for child in landscape.get_children():
@@ -357,7 +378,25 @@ func _swap_world() -> void:
 			climate.homes.append(child.transform.affine_inverse())
 	_reset_player()
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_TAB or (atlas.visible and event.keycode==KEY_ESCAPE):
+			atlas.toggle()
+			get_viewport().set_input_as_handled()
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var hotkey := [KEY_I,KEY_L,KEY_K,KEY_J,KEY_R].find(event.keycode)
+		if hotkey>=0:
+			if atlas.visible:
+				atlas.toggle()
+			if hotkey==4:
+				_reset_player()
+			else:
+				visit(hotkey)
+			return
+	if atlas.visible:
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -388,16 +427,39 @@ func _unhandled_input(event: InputEvent) -> void:
 			_travel(-182)
 		elif event.keycode == KEY_9 and realm_index == 0:
 			_travel(-700)
-		elif event.keycode == KEY_R:
-			_reset_player()
+
 
 func _process(delta: float) -> void:
 	if fps.visible:
 		fps.text = "%d FPS" % Engine.get_frames_per_second()
-	terrain.stream(player.position)
+	_update_town(player.position)
+	terrain.stream_async(player.position)
 	climate.tick(delta,player.position,renderer)
 	if _windmill:
 		_windmill.rotate_z(delta*0.22)
+
+func _update_town(point: Vector3) -> void:
+	if town != null:
+		if point.distance_to(town.root.position)<335:
+			return
+		landscape.remove_child(town.root)
+		town.root.queue_free()
+		town = null
+		climate.town_doors.clear()
+	for i in MAP.SITES.size():
+		if point.distance_to(MAP.position_of(i))<307:
+			town = preload("res://world/city.gd").new()
+			town.construct(self,i)
+			for door in town.doors:
+				climate.town_doors.append(door.affine_inverse())
+			return
+
+func visit(index: int) -> void:
+	var dest := MAP.entrance(index)
+	_update_town(dest)
+	terrain.update_center(dest)
+	player.reset_at(dest)
+	player.rotation.y = MAP.YAW[index]
 
 func _reset_player() -> void:
 	_travel(28)
@@ -415,6 +477,7 @@ func _solid(center: Vector3, size: Vector3) -> void:
 func _travel(z: float) -> void:
 	var x := _path_center(z)
 	var dest := Vector3(x,ground_height(x,z)+0.32,z)
+	_update_town(dest)
 	terrain.update_center(dest)
 	player.reset_at(dest)
 

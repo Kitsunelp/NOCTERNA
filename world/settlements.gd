@@ -38,7 +38,7 @@ func build(scene,index: int) -> void:
 		[],
 		[Vector2(-7,13),Vector2(7,10),Vector2(-7,2),Vector2(7,-1),Vector2(-7,-9),Vector2(7,-12)],
 		[Vector2(-9,11),Vector2(12,6),Vector2(-15,-3),Vector2(8,-11),Vector2(-10,-17)],
-		[Vector2(-12,12),Vector2(12,12),Vector2(-16,-3),Vector2(16,-3),Vector2(-12,-17),Vector2(12,-17)],
+		[Vector2(-12,12),Vector2(12,12),Vector2(-16,-3),Vector2(16,-3),Vector2(-12,-17),Vector2(17,-17)],
 		[Vector2(-8,10),Vector2(10,4),Vector2(-14,-6),Vector2(16,-12),Vector2(-6,-19)],
 		[Vector2(-13,10),Vector2(14,9),Vector2(-16,0),Vector2(14,-5),Vector2(-13,-12),Vector2(19,-18)]
 	]
@@ -59,13 +59,17 @@ func _add(kind: String,key: String,p: Vector3,size: Vector3,rot := Vector3.ZERO)
 func _box(key: String,p: Vector3,size: Vector3,roll := 0.0) -> void:
 	_add("box",key,p,size,Vector3(0,0,roll))
 
-func _flush() -> void:
+func _flush(target: Node3D = null) -> void:
+	if target == null:
+		target = demo.landscape
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0
+	cone.height = 1.0
 	cone.radial_segments = 8
 	cone.rings = 0
 	var pillar := CylinderMesh.new()
 	pillar.radial_segments = 10
+	pillar.height = 1.0
 	pillar.rings = 0
 	var orb := SphereMesh.new()
 	orb.radial_segments = 12
@@ -82,7 +86,7 @@ func _flush() -> void:
 		var group := MultiMeshInstance3D.new()
 		group.multimesh = batch
 		group.material_override = paint[ids[1]]
-		demo.landscape.add_child(group)
+		target.add_child(group)
 
 func _wall(at: Vector3,size: Vector3) -> void:
 	_box("wall",at,size)
@@ -245,6 +249,8 @@ func _landmark() -> void:
 				_box("lamp",p+Vector3(x,6,4.55),Vector3(0.8,4,0.2))
 			for i in 28:
 				var ice := Vector3(cos(i*2.4)*44,0,sin(i*2.4)*44)
+				if absf(ice.x)<18:
+					continue
 				_add("cone","roof",ice,Vector3(9,18+i%9,8),Vector3(0,0,sin(i)*0.38))
 		5:
 			for i in 24:
@@ -253,7 +259,7 @@ func _landmark() -> void:
 			_add("orb","lamp",p+Vector3.UP*10,Vector3(6,6,6))
 			_add("orb","beam",p+Vector3(0,10,2.82),Vector3(0.8,4,0.7))
 			for side in [-1,1]:
-				for i in 7:
+				for i in 6:
 					var rib := Vector3(side*5,3.5,20-i*7)
 					_add("cone","trim",rib,Vector3(1.35,12,1.45),Vector3(0,0,side*0.4))
 					demo._solid(rib+Vector3(side,-1,0),Vector3(1.1,5,1.1))

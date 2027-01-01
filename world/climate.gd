@@ -8,6 +8,8 @@ var frozen := false
 var muted := false
 var sheltered := false
 var realm := 0
+var crossing: Array[Transform3D] = []
+var town_doors: Array[Transform3D] = []
 var homes: Array[Transform3D] = []
 var remaining := 90.0
 var lightning := 0.0
@@ -103,6 +105,11 @@ func tick(dt: float, point: Vector3, renderer: NocternaRealmRenderer) -> void:
 			if absf(local.x)<3.5 and absf(local.z)<3:
 				sheltered = true
 				break
+	for inverse in (crossing if absf(point.x)<50 and absf(point.z-80)<32 else town_doors):
+		var local := inverse*point
+		if absf(local.x)<3.5 and absf(local.z)<3:
+			sheltered = true
+			break
 	wet = move_toward(wet,[0.0,0.62,1.0][mode],dt*0.35)
 	var altitude := sin((hour-6)*PI/12)
 	var day := smoothstep(-0.18,0.24,altitude)

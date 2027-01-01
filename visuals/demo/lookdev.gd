@@ -19,8 +19,7 @@ var realm_buttons: Array[Button] = []
 var landscape: Node3D
 var _rng := RandomNumberGenerator.new()
 var _materials: Dictionary = {}
-var _yaw := 0.0
-var _pitch := -0.065
+var player = preload("res://player/player.tscn").instantiate()
 var _windmill: Node3D
 
 func _ready() -> void:
@@ -43,13 +42,9 @@ func _ready() -> void:
 	_make_village()
 	_make_landscape()
 	_make_gate()
-	camera = Camera3D.new()
-	camera.fov = 73
-	camera.far = 230.0
-	add_child(camera)
-	camera.position = Vector3(0, ground_height(0, 28) + 2.1, 28)
-	camera.rotation = Vector3(_pitch, _yaw, 0)
-	camera.current = true
+	add_child(player)
+	camera = player.eyes
+	_reset_player()
 	_make_hud()
 	select_realm(0)
 
@@ -148,7 +143,10 @@ func _make_terrain() -> void:
 		for xi in range(-60, 60, 2):
 			for v in [Vector2(xi,zi),Vector2(xi+2,zi),Vector2(xi+2,zi+2),Vector2(xi,zi),Vector2(xi+2,zi+2),Vector2(xi,zi+2)]:
 				_ground_vertex(st, v.x, v.y, 0.0, (v + Vector2(60,60))/120.0)
-	_mesh(st.commit(), Vector3.ZERO, _materials.grass)
+	_mesh(st.commit(), Vector3.ZERO, _materials.grass).create_trimesh_collision()
+	for signum in [-1, 1]:
+		_solid(Vector3(signum*50,0,0),Vector3(1,30,102))
+		_solid(Vector3(0,0,signum*50),Vector3(102,30,1))
 
 func _path_center(z: float) -> float:
 	return sin(z * 0.11) * 1.5
@@ -169,6 +167,7 @@ func _house(x: float, z: float, w: float, h: float, depth: float) -> void:
 	var root := Node3D.new()
 	landscape.add_child(root)
 	root.position = Vector3(x, ground_height(x,z) - 0.15, z)
+	_solid(root.position + Vector3.UP * h * 0.5, Vector3(w+0.12,h+0.8,depth+0.12))
 	_box(Vector3(0,0.25,0), Vector3(w+0.12,0.5,depth+0.12), _materials.stone, root)
 	_box(Vector3(0,h*0.5+0.4,0), Vector3(w,h,depth), _materials.wall, root)
 	var roof := PrismMesh.new()
@@ -197,7 +196,7 @@ func _make_village() -> void:
 	var x := 14.0
 	var z := -20.0
 	var h := ground_height(x,z)
-	_cylinder(Vector3(x,h+3.2,z),2.1,1.6,6.4,10,_materials.stone)
+	_cylinder(Vector3(x,h+3.2,z),2.1,1.6,6.4,10,_materials.stone).create_convex_collision()
 	_cylinder(Vector3(x,h+7.65,z),2.0,0.03,2.6,10,_materials.roof)
 	_box(Vector3(x,h+1.05,z+1.86),Vector3(0.95,1.85,0.15),_materials.wood)
 	_windmill = Node3D.new()
@@ -213,7 +212,7 @@ func _make_village() -> void:
 
 func _tree(x: float, z: float, height: float, variant: int) -> void:
 	var y := ground_height(x,z)
-	_cylinder(Vector3(x,y+height*0.33,z),height*0.059,height*0.034,height*0.66,6,_materials.wood)
+	_cylinder(Vector3(x,y+height*0.33,z),height*0.059,height*0.034,height*0.66,6,_materials.wood).create_convex_collision()
 	if variant == 0:
 		for i in 3:
 			var radius := height*(0.29-i*0.045)
@@ -247,6 +246,7 @@ func _make_landscape() -> void:
 		for i in 10:
 			var z := 17.0 - i*1.8
 			var x: float = side*3.2
+			_solid(Vector3(x,ground_height(x,z)+0.35,z-0.9 if i < 9 else z),Vector3(0.15,1.1,1.8 if i < 9 else 0.15))
 			_box(Vector3(x,ground_height(x,z)+0.45,z),Vector3(0.14,0.9,0.14),_materials.wood)
 			if i < 9:
 				_box(Vector3(x,ground_height(x,z)+0.58,z-0.9),Vector3(0.11,0.13,1.8),_materials.wood)
@@ -256,6 +256,7 @@ func _make_gate() -> void:
 	var x := _path_center(z)
 	var y := ground_height(x,z)
 	for side in [-1.0,1.0]:
+		_solid(Vector3(x+side*2.0,y+1.6,z),Vector3(0.95,3.8,1.12))
 		for i in 5:
 			_box(Vector3(x+side*2.0,y+0.38+i*0.69,z),Vector3(0.89,0.66,1.12),_materials.stone)
 		_box(Vector3(x+side*2.0,y+0.12,z),Vector3(1.3,0.25,1.45),_materials.stone)
@@ -321,7 +322,7 @@ func _make_hud() -> void:
 	info.modulate = Color("#a9b5bf")
 	box.add_child(info)
 	var controls := Label.new()
-	controls.text = "Right-click: look around   •   WASD: move   •   Shift: faster   •   Esc: cursor   •   R: reset   •   F11: fullscreen"
+	controls.text = "Right-click: look around   •   WASD: move   •   Shift: sprint   •   Space: jump   •   Esc: cursor   •   R: reset   •   F11: fullscreen"
 	controls.add_theme_font_size_override("font_size",14)
 	controls.add_theme_color_override("font_shadow_color", Color.BLACK)
 	controls.add_theme_constant_override("shadow_offset_x",1)
@@ -343,10 +344,6 @@ func select_realm(index: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_yaw -= event.relative.x * 0.002
-		_pitch = clampf(_pitch-event.relative.y*0.002,-1.35,1.35)
-		camera.rotation = Vector3(_pitch,_yaw,0)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -358,20 +355,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		elif event.keycode == KEY_R:
-			_yaw = 0.0
-			_pitch = -0.065
-			camera.position = Vector3(0,ground_height(0,28)+2.1,28)
-			camera.rotation = Vector3(_pitch,_yaw,0)
+			_reset_player()
 
 func _process(delta: float) -> void:
 	if _windmill:
 		_windmill.rotate_z(delta*0.22)
-	if not camera or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		return
-	var axis := Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-	var direction := Basis(Vector3.UP,_yaw) * Vector3(axis.x,0,axis.y).normalized()
-	var speed := SPEED * (2.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
-	camera.position += direction * speed * delta
-	camera.position.x = clampf(camera.position.x,-49,49)
-	camera.position.z = clampf(camera.position.z,-49,49)
-	camera.position.y = lerpf(camera.position.y,ground_height(camera.position.x,camera.position.z)+2.1,minf(delta*10,1.0))
+
+func _reset_player() -> void:
+	player.reset_at(Vector3(0, ground_height(0, 28) + 0.15, 28))
+
+func _solid(center: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	landscape.add_child(body)
+	body.position = center
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collider.shape = shape
+	body.add_child(collider)

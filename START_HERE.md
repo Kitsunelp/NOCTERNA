@@ -1,4 +1,4 @@
-# NOCTERNA — Realm Lookdev Prototype v0.1
+# NOCTERNA — Realm Lookdev Prototype v0.2
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -17,7 +17,7 @@ No plugins, external accounts, assets or network access are required.
 ### Controls
 - **1–6** or the on-screen buttons: change realm appearance.
 - **Right mouse button**: capture the cursor to look around; **Esc** releases it.
-- **WASD**, while captured: walk the terrain; hold **Shift** to move faster.
+- **WASD**, while captured: walk the terrain; hold **Shift** to sprint and press **Space** to jump.
 - **R**: reset the viewpoint.
 - **F11**: toggle fullscreen at the monitor's resolution.
 - **Extra retro artifacts**: optional subtle clip-position snapping and 24-level
@@ -75,8 +75,9 @@ applying this system's settings, rather than modifying the original scene asset.
 
 The core is in `realm_look.gd`, `realm_renderer.gd`, `shaders/` and `presets/`.
 The demonstration scene builds trees, architecture and rolling terrain from
-original procedural meshes and textures. It is not a complete movement controller,
-a physics/collision system, a production open-world renderer or a multiplayer system.
+original procedural meshes and textures. Open player/player.tscn and select Player
+to tune movement and sensitivity in the Inspector. Set Bob Height to zero for a steady view.
+The capsule slides along walls and follows the ground mesh. Houses are solid exterior shells.
 
 ## Verification and known limitations
 
@@ -87,6 +88,7 @@ scene, registered materials and optional retro toggle. To repeat from a shell:
 ```sh
 godot --headless --editor --import --path . --quit
 godot --headless --path . --script res://tests/smoke.gd
+godot --headless --path . --script res://tests/player.gd
 ```
 
 The workspace had no working graphical display. Shader appearance and GPU

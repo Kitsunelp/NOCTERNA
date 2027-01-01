@@ -1,4 +1,4 @@
-# NOCTERNA — Verdant v0.4.1
+# NOCTERNA — Verdant v0.5
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -6,7 +6,7 @@ rendered without intentionally reducing the 3D resolution.
 
 ## Run the demo
 
-1. Switch to the verdant-v0.4.1 branch in GitHub Desktop or extract its ZIP.
+1. Switch to the verdant-v0.5 branch in GitHub Desktop or extract its ZIP.
 2. Open Godot 4.8 (the version used to test this prototype).
 3. In the Project Manager, click **Import**, select the extracted
    `project.godot`, and open the project.
@@ -15,6 +15,12 @@ rendered without intentionally reducing the 3D resolution.
 No plugins, external accounts, assets or network access are required.
 
 ### Controls
+ 
+A full day lasts 12 minutes. Weather cycles through clear skies, rain and storms. Storms include occasional lightning and thunder.
+
+- **T** jumps to the next quarter day. **Y** cycles the weather.
+- **P** pauses automatic time and weather changes. Effects continue. **M** toggles weather sound.
+- Enter the inn or smithy to hide rain and soften its sound. Other roofs have no shelter trigger yet.
 - **1–6** or the on-screen buttons: change realm appearance.
 - **Right mouse button**: capture the cursor to look around; **Esc** releases it.
 - **WASD**, while captured: walk the terrain; hold **Shift** to sprint and press **Space** to jump.

@@ -1,4 +1,5 @@
 shader_type sky;
+uniform float storm = 0.0;
 
 uniform vec4 zenith : source_color = vec4(0.18, 0.30, 0.55, 1.0);
 uniform vec4 horizon : source_color = vec4(0.93, 0.64, 0.44, 1.0);
@@ -61,5 +62,5 @@ void sky() {
     float peak = 0.065+0.033*sin(9.*bearing)+0.021*sin(21.*bearing)+0.013*sin(53.*bearing);
     float ridge = (1.-smoothstep(peak,peak+0.003,h))*smoothstep(-0.04,0.03,h);
     color = mix(color,mix(zenith.rgb,horizon.rgb,0.42),ridge*0.62);
-    COLOR = color;
+    COLOR = mix(color,horizon.rgb*0.72,storm*0.72);
 }

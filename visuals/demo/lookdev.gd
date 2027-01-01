@@ -18,6 +18,7 @@ var retro_button: CheckButton
 var realm_buttons: Array[Button] = []
 var landscape: Node3D
 var _materials: Dictionary = {}
+var climate := preload("res://world/climate.gd").new()
 var player = preload("res://player/player.tscn").instantiate()
 var layer := CanvasLayer.new()
 var fps := Label.new()
@@ -305,6 +306,8 @@ func _make_hud() -> void:
 	info.add_theme_font_size_override("font_size",12)
 	info.modulate = Color("#a9b5bf")
 	box.add_child(info)
+	add_child(climate)
+	climate.setup(box)
 	var controls := Label.new()
 	controls.text = "Right-click: look around   •   WASD: move   •   Shift: sprint   •   Space: jump   •   Esc: cursor   •   R: reset   •   F1: HUD   •   F3: FPS   •   F11: fullscreen"
 	controls.add_theme_font_size_override("font_size",14)
@@ -333,6 +336,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_6:
 			select_realm(event.keycode - KEY_1)
+		elif event.keycode == KEY_T:
+			climate.hour = fposmod(6*(floorf(climate.hour/6)+1),24)
+		elif event.keycode == KEY_Y:
+			climate.change_weather()
+		elif event.keycode == KEY_P:
+			climate.frozen = not climate.frozen
+		elif event.keycode == KEY_M:
+			climate.muted = not climate.muted
 		elif event.keycode == KEY_F1:
 			layer.visible = not layer.visible
 		elif event.keycode == KEY_F3:
@@ -355,6 +366,7 @@ func _process(delta: float) -> void:
 	if fps.visible:
 		fps.text = "%d FPS" % Engine.get_frames_per_second()
 	terrain.stream(player.position)
+	climate.tick(delta,player.position,renderer)
 	if _windmill:
 		_windmill.rotate_z(delta*0.22)
 

@@ -12,6 +12,25 @@ float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+float wash(vec2 p) {
+    vec2 a = floor(p);
+    vec2 f = smoothstep(vec2(0.0),vec2(1.0),fract(p));
+    return mix(mix(hash(a), hash(a+vec2(1.,0.)), f.x),
+               mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.)),f.x),f.y);
+}
+
+vec3 satellite(vec3 sky_col, vec3 ray, vec3 axis, float radius, vec3 tint) {
+    vec3 delta = (ray-normalize(axis))/radius;
+    float r = length(delta);
+    vec3 halo = sky_col + tint*0.16*exp(-2.8*abs(r-1.0));
+    if (r>1.01) { return halo; }
+    float light = clamp(0.53 - delta.x*0.56 + delta.y*0.4,0.,1.);
+    float pigment = floor(5.*wash(delta.xy*3.6))/5.;
+    vec3 disc = mix(sky_col*0.62, tint, light*(0.68+pigment*0.29));
+    disc += tint*0.25*smoothstep(0.92,1.,r);
+    return mix(disc,halo,smoothstep(0.986,1.01,r));
+}
+
 void sky() {
     vec3 dir = normalize(EYEDIR);
     float h = dir.y;
@@ -30,5 +49,17 @@ void sky() {
     float band = exp(-abs(uv.y - ribbon) * 34.0);
     float fold = 0.45 + 0.55 * sin(uv.x * 65.0 + uv.y * 10.0);
     color += mix(vec3(0.32, 0.12, 0.8), vec3(0.10, 0.74, 0.55), fold) * band * aurora_strength * mask;
+    color = satellite(color,dir,vec3(0.37,0.32,-1.),0.153,vec3(1.,0.80,0.60));
+    color = satellite(color,dir,vec3(0.12,0.42,-1.),0.044,vec3(0.67,0.9,1.));
+    if (h > 0.015) {
+        vec2 wind = dir.xz/(h+0.16)*1.8 + vec2(TIME*0.012,0.);
+        float dye = wash(wind)*0.68 + wash(wind*2.9)*0.32;
+        float cloud = smoothstep(0.54,0.71,dye)*smoothstep(0.02,0.18,h);
+        color = mix(color,mix(horizon.rgb,sun_tint.rgb,0.35),cloud*(0.52-0.30*aurora_strength));
+    }
+    float bearing = uv.x*6.2831853;
+    float peak = 0.065+0.033*sin(9.*bearing)+0.021*sin(21.*bearing)+0.013*sin(53.*bearing);
+    float ridge = (1.-smoothstep(peak,peak+0.003,h))*smoothstep(-0.04,0.03,h);
+    color = mix(color,mix(zenith.rgb,horizon.rgb,0.42),ridge*0.62);
     COLOR = color;
 }

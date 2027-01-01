@@ -19,6 +19,12 @@ func _run() -> void:
 	var neighbor = world.tiles[Vector2i.RIGHT].get_child(0).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for j in 41:
 		assert(vertices[41*j+40] == neighbor[41*j])
+	for key in [KEY_F1,KEY_F3]:
+		var event := InputEventKey.new()
+		event.pressed = true
+		event.keycode = key
+		demo._unhandled_input(event)
+	assert(not demo.layer.visible and demo.fps.visible)
 	var tree = first.get_child(2).multimesh.get_instance_transform(0)
 	await physics_frame
 	await physics_frame
@@ -45,6 +51,13 @@ func _run() -> void:
 		for i in 60:
 			player.step_motion(dt,Vector2.ZERO,false,false)
 		assert(player.is_on_floor())
+	demo._travel(-700)
+	await physics_frame
+	await physics_frame
+	for i in 300:
+		player.step_motion(dt,Vector2.UP,true,false)
+	assert(player.position.z < -733 and player.is_on_floor())
+	demo._reset_player()
 	assert(tree == world.tiles[Vector2i.ZERO].get_child(2).multimesh.get_instance_transform(0))
 	print("Verdant passed: seams, north road, bridge, four corners, travel and repeatable trees")
 	quit()

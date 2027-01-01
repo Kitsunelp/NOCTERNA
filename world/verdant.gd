@@ -47,10 +47,7 @@ func setup(mats: Dictionary) -> void:
 	trunk.rings = 0
 	trunk.top_radius = 0.32
 	shapes.trunk = trunk
-	var pine := CylinderMesh.new()
-	pine.radial_segments = 7
-	pine.rings = 0
-	pine.top_radius = 0
+	var pine := _fir_mesh()
 	shapes.pine = pine
 	for key in ["oak","rock","bush"]:
 		var ball := SphereMesh.new()
@@ -59,12 +56,13 @@ func setup(mats: Dictionary) -> void:
 		shapes[key] = ball
 	var tuft := SurfaceTool.new()
 	tuft.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 5:
+	for i in 11:
 		var side := Vector3.RIGHT.rotated(Vector3.UP, i*2.4)
-		for v in [side*0.15,side*0.38,side*0.58+Vector3.UP*(0.6+0.1*i)]:
+		for v in [side*0.32,side*0.65,side*0.96+Vector3.UP*(0.62+0.12*(i%5))]:
 			tuft.set_normal(Vector3.UP)
 			tuft.add_vertex(v)
 	shapes.grass = tuft.commit()
+	shapes.reed = shapes.grass
 	shapes.flower = shapes.rock
 	shapes.pine_tip = pine
 	shapes.crown = shapes.oak
@@ -142,11 +140,21 @@ func _scatter(tile: Node3D, id: Vector2i, start: Vector2i) -> void:
 	var body := StaticBody3D.new()
 	tile.add_child(body)
 	var trees := 110 if forest else 26
-	for i in trees+760:
+	for i in trees+1750:
 		var x := start.x+rng.randf()*SIZE
 		var z := start.y+rng.randf()*SIZE
 		var big := i < trees+40
-		if absf(x-road(z)) < (4.0 if big else 2.0) or absf(z-river(x)) < 8:
+		if absf(x-road(z)) < (4.0 if big else 2.1):
+			continue
+		var bank := absf(z-river(x))
+		if bank < 9.5 and absf(x)>3.5 and bank>6.5:
+			var shore := Vector3(x,height_at(x,z)-0.08,z)
+			if i%5 == 0:
+				_put(batches.rock,shore,Vector3(1.7,0.92,1.3))
+			else:
+				_put(batches.reed,shore,Vector3(0.46,1.25,0.46))
+			continue
+		if bank < 8:
 			continue
 		if big and absf(x)<19 and absf(z)<33:
 			continue
@@ -167,17 +175,18 @@ func _scatter(tile: Node3D, id: Vector2i, start: Vector2i) -> void:
 			body.add_child(hit)
 			hit.position = base+Vector3.UP*h*0.3
 			if rng.randf() < (0.78 if forest else 0.4):
-				_put(batches.pine,base+Vector3.UP*h*0.6,Vector3(3.7,4,3.7)*s)
-				_put(batches.pine_tip,base+Vector3.UP*h*0.87,Vector3(2.6,3.8,2.6)*s)
+				_put(batches.pine,base+Vector3.UP*h*0.6,Vector3(4.6,4.4,4.6)*s)
+				_put(batches.pine_tip,base+Vector3.UP*h*0.87,Vector3(3.25,3.6,3.25)*s)
 			else:
 				_put(batches.oak,base+Vector3.UP*h*0.68,Vector3(4.7,3.3,4.6)*s)
-				_put(batches.crown,base+Vector3(0.62,h*0.89,0),Vector3(3.5,2.8,3.3)*s)
+				_put(batches.crown,base+Vector3(sin(x),h*0.86,cos(z)),Vector3(3.5,2.8,3.3)*s)
+				_put(batches.oak,base+Vector3(-sin(x)*1.6,h*0.62,-cos(z)*1.6),Vector3(3.1,2.4,3.3)*s)
 		elif big:
 			_put(batches.rock if i%2 else batches.bush,base,Vector3(1.7,1.4,1.2)*s)
 		else:
-			_put(batches.grass,base-Vector3.UP*0.04,Vector3.ONE*s*0.43)
-			if i%7 == 0:
-				_put(batches.flower,base+Vector3.UP*s*0.26,Vector3(0.16,0.12,0.16))
+			_put(batches.grass,base-Vector3.UP*0.04,Vector3.ONE*s*0.54)
+			if noise.get_noise_2d(x*6,z*6)>0.34 or i%29 == 0:
+				_put(batches.flower,base+Vector3.UP*s*0.39,Vector3(0.16,0.12,0.16))
 	for key in batches:
 		var items: Array = batches[key]
 		if items.is_empty():
@@ -197,4 +206,20 @@ func _scatter(tile: Node3D, id: Vector2i, start: Vector2i) -> void:
 		tile.add_child(group)
 
 func _put(batch: Array, point: Vector3, size: Vector3) -> void:
-	batch.append(Transform3D(Basis.from_scale(size),point))
+	batch.append(Transform3D(Basis(Vector3.UP,point.x*2.13+point.z).scaled_local(size),point))
+
+# Two overlapping whorls with drooping tips break up the cone silhouette.
+func _fir_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tier in 2:
+		for i in 12:
+			var tip := Vector3(0.04,0.33+0.17*tier,-0.03)
+			for j in [i,i+1,-1]:
+				var a := float(i if j == -1 else j)*TAU/12.0+tier*0.35
+				st.set_normal(Vector3(cos(a),0.52,sin(a)).normalized())
+				st.set_uv(Vector2(float(j if j>=0 else i)/12,0 if j<0 else 1))
+				var radius := (0.5 if j%2 == 0 else 0.33)*(1.0-tier*0.27)
+				var y: float = -0.50+0.32*tier+0.15*(j%2)
+				st.add_vertex(tip if j<0 else Vector3(cos(a)*radius,y,sin(a)*radius))
+	return st.commit()

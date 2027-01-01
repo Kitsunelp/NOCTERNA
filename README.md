@@ -1,4 +1,4 @@
-# NOCTERNA — Verdant v0.3
+# NOCTERNA — Verdant v0.3.5
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -19,6 +19,7 @@ No plugins, external accounts, assets or network access are required.
 - **Right mouse button**: capture the cursor to look around; **Esc** releases it.
 - **WASD**, while captured: walk the terrain; hold **Shift** to sprint and press **Space** to jump.
 - **R**: reset the viewpoint.
+- **F1** hides the controls and realm panel. **F3** toggles an independent frame rate counter.
 - **F11**: toggle fullscreen at the monitor's resolution.
 - **Extra retro artifacts**: optional subtle clip-position snapping and 24-level
   material color quantization. Off by default for clean native-resolution rendering.

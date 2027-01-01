@@ -28,9 +28,13 @@ void fragment() {
     vec3 col = texture(paint, UV * tile).rgb * base_color.rgb;
     if (meadow) {
         float grain = texture(paint, UV * 54.0).g;
-        float track = 1.0 - smoothstep(1.18, 1.78, abs(UV2.x) + (grain - 0.35)*0.65);
+        float mottling = texture(paint, UV * 4.0).g;
+        float edge = abs(UV2.x) + (grain-0.35)*0.78 + 0.22*sin(UV.y*114.) + (mottling-0.35)*1.4;
+        float track = 1.0 - smoothstep(0.94, 1.96, edge);
+        float rut = 1.0-smoothstep(0.06,0.31,abs(abs(UV2.x)-0.83));
+        col *= 0.82 + 0.46*mottling;
         col = mix(col, vec3(0.29,0.24,0.19)*(0.65+grain), smoothstep(35.,68.,UV2.y));
-        col = mix(col, vec3(0.67,0.39,0.19)*(0.63+grain), track);
+        col = mix(col, vec3(0.36,0.295,0.215)*(0.62+grain-0.12*rut), track*0.86);
     }
     col *= mix(vec3(1.0), realm_tint.rgb, realm_mix);
     if (color_steps >= 2.0) {

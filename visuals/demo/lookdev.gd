@@ -19,6 +19,8 @@ var realm_buttons: Array[Button] = []
 var landscape: Node3D
 var _materials: Dictionary = {}
 var player = preload("res://player/player.tscn").instantiate()
+var layer := CanvasLayer.new()
+var fps := Label.new()
 var _windmill: Node3D
 
 func _ready() -> void:
@@ -203,7 +205,14 @@ func _make_gate() -> void:
 	crystal.rotate_y(0.3)
 
 func _make_hud() -> void:
-	var layer := CanvasLayer.new()
+	var stats := CanvasLayer.new()
+	add_child(stats)
+	stats.add_child(fps)
+	fps.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	fps.position += Vector2(-105,16)
+	fps.add_theme_color_override("font_shadow_color",Color.BLACK)
+	fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fps.hide()
 	add_child(layer)
 	var panel := PanelContainer.new()
 	layer.add_child(panel)
@@ -256,7 +265,7 @@ func _make_hud() -> void:
 	info.modulate = Color("#a9b5bf")
 	box.add_child(info)
 	var controls := Label.new()
-	controls.text = "Right-click: look around   •   WASD: move   •   Shift: sprint   •   Space: jump   •   Esc: cursor   •   R: reset   •   F11: fullscreen"
+	controls.text = "Right-click: look around   •   WASD: move   •   Shift: sprint   •   Space: jump   •   Esc: cursor   •   R: reset   •   F1: HUD   •   F3: FPS   •   F11: fullscreen"
 	controls.add_theme_font_size_override("font_size",14)
 	controls.add_theme_color_override("font_shadow_color", Color.BLACK)
 	controls.add_theme_constant_override("shadow_offset_x",1)
@@ -283,6 +292,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_6:
 			select_realm(event.keycode - KEY_1)
+		elif event.keycode == KEY_F1:
+			layer.visible = not layer.visible
+		elif event.keycode == KEY_F3:
+			fps.visible = not fps.visible
 		elif event.keycode == KEY_F11:
 			if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
@@ -298,6 +311,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_reset_player()
 
 func _process(delta: float) -> void:
+	if fps.visible:
+		fps.text = "%d FPS" % Engine.get_frames_per_second()
 	terrain.stream(player.position)
 	if _windmill:
 		_windmill.rotate_z(delta*0.22)
@@ -331,6 +346,7 @@ func _setup_world() -> void:
 	var tuft := ShaderMaterial.new()
 	tuft.shader = preload("res://world/grass.gdshader")
 	_materials.tuft = tuft
+	_materials.reed = tuft
 	var flower := StandardMaterial3D.new()
 	flower.albedo_color = Color("#ffcf78")
 	_materials.flower = flower
@@ -370,6 +386,8 @@ func _landmarks() -> void:
 		_box(tower+radial*3.8+Vector3.UP*15,Vector3(1.2,1.3,1.2),_materials.stone)
 		_box(tower+radial*3.48+Vector3.UP*10,Vector3(0.55,2,0.55),_materials.dark)
 	for i in 12:
+		if i == 3 or i == 9:
+			continue # Keep the two road crossings clear.
 		var point := Vector3(-60,0,-720)+Vector3.RIGHT.rotated(Vector3.UP,i*TAU/12)*11
 		point.y = ground_height(point.x,point.z)
 		var h := 4.0+float(i*7%9)

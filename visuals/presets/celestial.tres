@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="NocternaRealmLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://visuals/realm_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Celestial"
+atmosphere = "Cloud kingdoms and ancient light"
+zenith = Color(0.30196, 0.51765, 0.70980, 1)
+horizon = Color(0.96863, 0.86667, 0.82745, 1)
+nadir = Color(0.67451, 0.70196, 0.76078, 1)
+sun_color = Color(1.00000, 0.95294, 0.87843, 1)
+stars = 0.1
+aurora = 0.16
+key_color = Color(0.97255, 0.89804, 0.79608, 1)
+key_energy = 1.35
+ambient_color = Color(0.66667, 0.74118, 0.87451, 1)
+ambient_energy = 0.75
+light_rotation = Vector3(-46, -25, 0)
+fog_color = Color(0.90196, 0.86275, 0.92157, 1)
+fog_density = 0.011
+terrain_tint = Color(0.80000, 0.85098, 0.78039, 1)
+foliage_tint = Color(0.82745, 0.90980, 0.77255, 1)
+architecture_tint = Color(1.00000, 0.94510, 0.89020, 1)

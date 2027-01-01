@@ -1,0 +1,96 @@
+# NOCTERNA — Realm Lookdev Prototype v0.1
+
+A small, original Godot visual experiment for the first-person fantasy RPG concept:
+early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
+rendered without intentionally reducing the 3D resolution.
+
+## Run the demo
+
+1. Extract the ZIP to a new folder.
+2. Open Godot 4.8 (the version used to test this prototype).
+3. In the Project Manager, click **Import**, select the extracted
+   `project.godot`, and open the project.
+4. Press F6 only if the lookdev scene is open, or press **F5** from anywhere to run.
+
+No plugins, external accounts, assets or network access are required.
+
+### Controls
+- **1–6** or the on-screen buttons: change realm appearance.
+- **Right mouse button**: capture the cursor to look around; **Esc** releases it.
+- **WASD**, while captured: walk the terrain; hold **Shift** to move faster.
+- **R**: reset the viewpoint.
+- **F11**: toggle fullscreen at the monitor's resolution.
+- **Extra retro artifacts**: optional subtle clip-position snapping and 24-level
+  material color quantization. Off by default for clean native-resolution rendering.
+
+## Visual direction
+
+The scene is the same original landscape in all six profiles, for a controlled
+before/after comparison. These presets do *not* implement the six actual worlds.
+
+| Profile | Direction |
+| --- | --- |
+| Verdant | Warm sunset, pastoral village |
+| Umbral | Cool twilight and mystery |
+| Somnari | Purple dreamlike sky and animated aurora |
+| Celestial | Pale sunlit clouds / temple mood |
+| Silent | Cold, misty, desaturated |
+| Abyssal | Blue-green alien atmosphere |
+
+The default is Godot's GL Compatibility renderer for a modest hardware target.
+The scene is rendered at the window's normal 3D resolution, not 240p/480p
+upscaling. Textures are deliberately small and nearest-filtered with mipmaps.
+Fullscreen on a 4K display lets you try native 4K; no 4K performance claim is
+made. The shader artifacts are optional aesthetic treatments, not hardware
+emulation. Texture painting, model creation, and lighting iteration remain
+important to NOCTERNA's art direction.
+
+## Use the look in a Godot game scene
+
+Copy the `visuals` directory into the root of the existing Godot project, preserving
+the directory structure so the `res://visuals/...` paths remain valid. The
+`visuals/demo` folder is the example only. Add a WorldEnvironment, DirectionalLight3D
+and a Node to a scene; attach `realm_renderer.gd` to that Node, then configure it
+from your scene controller:
+
+```gdscript
+@onready var realm: NocternaRealmRenderer = $RealmRenderer
+
+func _ready() -> void:
+    realm.setup($WorldEnvironment, $DirectionalLight3D)
+    realm.apply(preload("res://visuals/presets/verdant.tres"))
+    # Assign an existing texture to a MeshInstance3D.
+    var painted := load("res://art/stone.png") as Texture2D
+    $MeshInstance3D.material_override = realm.surface(
+        painted, Color.WHITE, &"architecture", Vector2.ONE
+    )
+```
+
+The `stone.png` path is illustrative: replace it with a texture from your own
+project. Use `&"terrain"`, `&"foliage"` and `&"architecture"` to select a preset tint
+group. The same material may be reused on many meshes. Edit the preset resources
+in Godot's Inspector; call `realm.apply(preset)` when the world mood changes.
+If the target already has an Environment resource, setup duplicates it before
+applying this system's settings, rather than modifying the original scene asset.
+
+The core is in `realm_look.gd`, `realm_renderer.gd`, `shaders/` and `presets/`.
+The demonstration scene builds trees, architecture and rolling terrain from
+original procedural meshes and textures. It is not a complete movement controller,
+a physics/collision system, a production open-world renderer or a multiplayer system.
+
+## Verification and known limitations
+
+Headless startup and smoke testing passed in Godot 4.8. The integration test
+checks all six realm selections, the fog settings, the HUD, camera, generated
+scene, registered materials and optional retro toggle. To repeat from a shell:
+
+```sh
+godot --headless --editor --import --path . --quit
+godot --headless --path . --script res://tests/smoke.gd
+```
+
+The workspace had no working graphical display. Shader appearance and GPU
+compilation, frame rate, shadows and 4K behavior still need testing on your PC.
+This is a Godot visual prototype even though the original NOCTERNA design brief
+listed Unreal Engine 5 as its preferred eventual engine. The profiles are
+a design-direction experiment, not a commitment to change engines.

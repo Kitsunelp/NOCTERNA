@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="NocternaRealmLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://visuals/realm_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Somnari"
+atmosphere = "Psychedelic and dreamlike"
+zenith = Color(0.16471, 0.12549, 0.36471, 1)
+horizon = Color(0.82353, 0.50588, 0.73725, 1)
+nadir = Color(0.26667, 0.20000, 0.35686, 1)
+sun_color = Color(0.96078, 0.73725, 0.98039, 1)
+stars = 0.9
+aurora = 0.95
+key_color = Color(0.95686, 0.70196, 0.92549, 1)
+key_energy = 0.9
+ambient_color = Color(0.61961, 0.61961, 0.96078, 1)
+ambient_energy = 0.65
+light_rotation = Vector3(-24, -80, 0)
+fog_color = Color(0.67451, 0.53333, 0.77647, 1)
+fog_density = 0.013
+terrain_tint = Color(0.69020, 0.56471, 0.85882, 1)
+foliage_tint = Color(0.64314, 0.87843, 0.96078, 1)
+architecture_tint = Color(0.95294, 0.66667, 0.87451, 1)

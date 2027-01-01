@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="NocternaRealmLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://visuals/realm_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Abyssal"
+atmosphere = "Alien depth and bioluminescence"
+zenith = Color(0.06667, 0.13725, 0.23137, 1)
+horizon = Color(0.20784, 0.48235, 0.52941, 1)
+nadir = Color(0.09804, 0.23137, 0.30196, 1)
+sun_color = Color(0.63529, 1.00000, 0.94510, 1)
+stars = 0.7
+aurora = 0.65
+key_color = Color(0.44314, 0.84314, 0.86275, 1)
+key_energy = 0.78
+ambient_color = Color(0.44706, 0.55686, 0.73725, 1)
+ambient_energy = 0.62
+light_rotation = Vector3(-25, 125, 0)
+fog_color = Color(0.21961, 0.49804, 0.54902, 1)
+fog_density = 0.023
+terrain_tint = Color(0.46275, 0.72941, 0.69412, 1)
+foliage_tint = Color(0.47451, 0.83922, 0.83922, 1)
+architecture_tint = Color(0.54510, 0.78824, 0.82353, 1)

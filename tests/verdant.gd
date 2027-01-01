@@ -25,9 +25,18 @@ func _run() -> void:
 		event.keycode = key
 		demo._unhandled_input(event)
 	assert(not demo.layer.visible and demo.fps.visible)
+	var signs := []
+	for node in demo.landscape.get_children():
+		if node is Label3D:
+			signs.append(node.text)
+	assert("TWIN MOONS INN" in signs and "ASH & IRON" in signs)
 	var tree = first.get_child(2).multimesh.get_instance_transform(0)
 	await physics_frame
 	await physics_frame
+	var space = demo.get_world_3d().direct_space_state
+	for site in [Vector3(-9,0,-4),Vector3(10,0,-5),Vector3(3.7,0,-5),Vector3(-62,0,-68)]:
+		var hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(site+Vector3.UP*60,site+Vector3.UP*0.3))
+		assert(not hit.is_empty())
 	for i in 1170:
 		player.step_motion(dt,Vector2.UP,true,false)
 		world.stream(player.position)

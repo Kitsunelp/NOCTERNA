@@ -146,6 +146,8 @@ func _scatter(tile: Node3D, id: Vector2i, start: Vector2i) -> void:
 		var big := i < trees+40
 		if absf(x-road(z)) < (4.0 if big else 2.1):
 			continue
+		if (absf(x)<14 and z > -9 and z < 1) or Vector2(x,z).distance_to(Vector2(-62,-68)) < 19:
+			continue
 		var bank := absf(z-river(x))
 		if bank < 9.5 and absf(x)>3.5 and bank>6.5:
 			var shore := Vector3(x,height_at(x,z)-0.08,z)

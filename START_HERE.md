@@ -1,4 +1,4 @@
-# NOCTERNA — Verdant v0.3.5
+# NOCTERNA — Verdant v0.4
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -6,7 +6,7 @@ rendered without intentionally reducing the 3D resolution.
 
 ## Run the demo
 
-1. Switch to the verdant-v0.3 branch in GitHub Desktop or extract its ZIP.
+1. Switch to the verdant-v0.4 branch in GitHub Desktop or extract its ZIP.
 2. Open Godot 4.8 (the version used to test this prototype).
 3. In the Project Manager, click **Import**, select the extracted
    `project.godot`, and open the project.
@@ -25,6 +25,8 @@ No plugins, external accounts, assets or network access are required.
   material color quantization. Off by default for clean native-resolution rendering.
 
 ## Explore Verdant
+ 
+Press **1** then **R** to return to the Verdant village. At the fountain turn left for Twin Moons Inn or right for Ash & Iron. Look northwest for the keep. These are exteriors. See [architecture notes](ARCHITECTURE.md) for the other realms.
 
 Follow the dirt road north through the arch and across the timber bridge.
 Press **7** for the bridge approach, **8** for the watchtower south of the

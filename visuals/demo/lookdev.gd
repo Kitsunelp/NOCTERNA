@@ -158,7 +158,7 @@ func _house(x: float, z: float, w: float, h: float, depth: float) -> void:
 func _make_village() -> void:
 	_house(-5.4, 8, 4.8, 3.0, 4.5)
 	_house(6.0, 1, 5.2, 3.5, 4.5)
-	_house(-7.5, -7.5, 5.8, 3.6, 5.0)
+	preload("res://world/village.gd").new().build(self,_materials)
 	_house(7.6, -12.0, 4.6, 3.1, 4.4)
 	var x := 14.0
 	var z := -20.0

@@ -8,10 +8,12 @@ const LOOKS: Array[Resource] = [
 	preload("res://visuals/presets/silent.tres"),
 	preload("res://visuals/presets/abyssal.tres")
 ]
-var terrain := preload("res://world/verdant.gd").new()
+const SETTLEMENTS = preload("res://world/settlements.gd")
+var terrain: Node3D
+var info := Label.new()
 var renderer: NocternaRealmRenderer
 var camera: Camera3D
-var realm_index := 0
+var realm_index := -1
 var current_name: Label
 var current_mood: Label
 var retro_button: CheckButton
@@ -25,10 +27,6 @@ var fps := Label.new()
 var _windmill: Node3D
 
 func _ready() -> void:
-	add_child(terrain)
-	landscape = Node3D.new()
-	landscape.name = "LookdevLandscape"
-	add_child(landscape)
 	var world := WorldEnvironment.new()
 	add_child(world)
 	var sun := DirectionalLight3D.new()
@@ -39,13 +37,8 @@ func _ready() -> void:
 	add_child(renderer)
 	renderer.setup(world, sun)
 	_make_materials()
-	_setup_world()
-	_make_village()
-	_make_landscape()
-	_make_gate()
 	add_child(player)
 	camera = player.eyes
-	_reset_player()
 	_make_hud()
 	select_realm(0)
 
@@ -274,7 +267,7 @@ func _make_hud() -> void:
 	panel.add_child(box)
 	box.add_theme_constant_override("separation",8)
 	var title := Label.new()
-	title.text = "N O C T E R N A   /   LOOKDEV"
+	title.text = "N O C T E R N A   /   REALMS"
 	title.add_theme_font_size_override("font_size",13)
 	title.modulate = Color("#dfcaa5")
 	box.add_child(title)
@@ -301,8 +294,7 @@ func _make_hud() -> void:
 	retro_button.focus_mode = Control.FOCUS_NONE
 	retro_button.toggled.connect(renderer.set_retro_enabled)
 	box.add_child(retro_button)
-	var info := Label.new()
-	info.text = "7 Bridge   8 Watchtower   9 Ruins   R Home"
+
 	info.add_theme_font_size_override("font_size",12)
 	info.modulate = Color("#a9b5bf")
 	box.add_child(info)
@@ -321,12 +313,49 @@ func _make_hud() -> void:
 	controls.offset_top = -45
 
 func select_realm(index: int) -> void:
-	realm_index = clampi(index,0,LOOKS.size()-1)
+	var next := clampi(index,0,LOOKS.size()-1)
+	if next != realm_index:
+		realm_index = next
+		_swap_world()
 	renderer.apply(LOOKS[realm_index])
 	current_name.text = LOOKS[realm_index].title
 	current_mood.text = LOOKS[realm_index].atmosphere
 	for i in realm_buttons.size():
 		realm_buttons[i].set_pressed_no_signal(i == realm_index)
+
+func _swap_world() -> void:
+	# Detach now so old colliders cannot overlap the new arrival point.
+	_windmill = null
+	for old in [terrain,landscape]:
+		if is_instance_valid(old):
+			remove_child(old)
+			old.queue_free()
+	landscape = Node3D.new()
+	landscape.name = LOOKS[realm_index].title
+	add_child(landscape)
+	if realm_index == 0:
+		terrain = preload("res://world/verdant.gd").new()
+		add_child(terrain)
+		_setup_world()
+		_make_village()
+		_make_landscape()
+		_make_gate()
+		info.text = "7 Bridge   8 Watchtower   9 Ruins   R Home"
+	else:
+		terrain = preload("res://world/realm_land.gd").new()
+		add_child(terrain)
+		terrain.setup(_materials)
+		SETTLEMENTS.new().build(self,realm_index)
+		for side in [-1,1]:
+			_solid(Vector3(side*1000,0,0),Vector3(1,300,2002))
+			_solid(Vector3(0,0,side*1000),Vector3(2002,300,1))
+		info.text = SETTLEMENTS.NAMES[realm_index]+"    •    R Arrival"
+	climate.realm = realm_index
+	climate.homes.clear()
+	for child in landscape.get_children():
+		if child is Marker3D:
+			climate.homes.append(child.transform.affine_inverse())
+	_reset_player()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
@@ -353,11 +382,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			else:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-		elif event.keycode == KEY_7:
+		elif event.keycode == KEY_7 and realm_index == 0:
 			_travel(-91)
-		elif event.keycode == KEY_8:
+		elif event.keycode == KEY_8 and realm_index == 0:
 			_travel(-182)
-		elif event.keycode == KEY_9:
+		elif event.keycode == KEY_9 and realm_index == 0:
 			_travel(-700)
 		elif event.keycode == KEY_R:
 			_reset_player()

@@ -1,4 +1,4 @@
-# NOCTERNA — Verdant v0.5
+# NOCTERNA — Six Realms v0.5.1
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -6,7 +6,7 @@ rendered without intentionally reducing the 3D resolution.
 
 ## Run the demo
 
-1. Switch to the verdant-v0.5 branch in GitHub Desktop or extract its ZIP.
+1. Switch to the realms-v0.5.1 branch in GitHub Desktop or extract its ZIP.
 2. Open Godot 4.8 (the version used to test this prototype).
 3. In the Project Manager, click **Import**, select the extracted
    `project.godot`, and open the project.
@@ -20,8 +20,8 @@ A full day lasts 12 minutes. Weather cycles through clear skies, rain and storms
 
 - **T** jumps to the next quarter day. **Y** cycles the weather.
 - **P** pauses automatic time and weather changes. Effects continue. **M** toggles weather sound.
-- Enter the inn or smithy to hide rain and soften its sound. Other roofs have no shelter trigger yet.
-- **1–6** or the on-screen buttons: change realm appearance.
+- Enter the inn or smithy to hide rain and soften its sound. Houses in realms 2–6 also shelter you.
+- **1–6** or the on-screen buttons: travel to another realm. R returns to its arrival point.
 - **Right mouse button**: capture the cursor to look around; **Esc** releases it.
 - **WASD**, while captured: walk the terrain; hold **Shift** to sprint and press **Space** to jump.
 - **R**: reset the viewpoint.
@@ -38,7 +38,7 @@ Follow the dirt road north through the arch and across the timber bridge.
 Press **7** for the bridge approach, **8** for the watchtower south of the
 forest, **9** for the northern ruins and **R** to go home. These are playtest
 shortcuts. The river is wadeable. Look west of the forest road for a grotto.
-The gateway, ruins and tower are scenery. There are no quests or realm travel yet.
+The gateway, ruins and tower are scenery. Use the number keys for travel. There are no quests yet.
 
 The map covers 2 km × 2 km. In world/verdant.gd each tile is 80 m wide.
 The player starts in tile (0,0). Crossing a tile border changes the active
@@ -51,8 +51,15 @@ brief pauses. Distant tiles fill in over several frames after fast travel.
 
 ## Visual direction
 
-The scene is the same original landscape in all six profiles, for a controlled
-before/after comparison. These presets do *not* implement the six actual worlds.
+Each key loads its own landscape and settlement. Terrain extends 2 km across, with most structures near the arrival road. The 28 new homes have furnished ground floors. The landmarks are scenery.
+
+- **2 Belfry Row** — paired Gothic spires, pointed windows and reading rooms.
+- **3 Lantern Reach** — layered eaves, lanterns, gates and a pagoda.
+- **4 The Sun Court** — domes, colonnades and floating islets above the valley.
+- **5 Frosthaven** — snowy longhouses, ice ridges and a timber hall.
+- **6 The Hollow Choir** — ribbed dwellings, luminous pods and a suspended eye.
+
+Keys 7–9 only work in Verdant. Weather and time carry across worlds. Terrain reloads on each crossing. No per-realm progress is saved.
 
 | Profile | Direction |
 | --- | --- |
@@ -116,6 +123,8 @@ godot --headless --editor --import --path . --quit
 godot --headless --path . --script res://tests/smoke.gd
 godot --headless --path . --script res://tests/player.gd
 godot --headless --path . --script res://tests/verdant.gd
+godot --headless --path . --script res://tests/climate.gd
+godot --headless --path . --script res://tests/realms.gd
 ```
 
 The workspace had no working graphical display. Shader appearance and GPU

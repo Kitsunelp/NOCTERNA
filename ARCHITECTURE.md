@@ -1,7 +1,7 @@
 # NOCTERNA | Architecture of the six realms
 
 The silhouette should tell a traveller where they are before they see the sky.
-These are art directions. The current build shows Verdant under six lighting presets.
+These are art directions. All six realms now have separate settlements and terrain. The details below include long-term goals.
 
 | Realm | Influences | Street-level design |
 | --- | --- | --- |

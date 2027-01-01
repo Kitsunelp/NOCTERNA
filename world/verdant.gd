@@ -125,10 +125,13 @@ func build(id: Vector2i) -> void:
 					st.add_index(index)
 	var ground := MeshInstance3D.new()
 	ground.mesh = st.commit()
-	ground.material_override = materials.grass
+	ground.material_override = _ground_paint()
 	tile.add_child(ground)
 	ground.create_trimesh_collision()
 	_scatter(tile,id,start)
+
+func _ground_paint() -> Material:
+	return materials.grass
 
 func _scatter(tile: Node3D, id: Vector2i, start: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()

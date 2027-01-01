@@ -7,6 +7,8 @@ var wet := 0.0
 var frozen := false
 var muted := false
 var sheltered := false
+var realm := 0
+var homes: Array[Transform3D] = []
 var remaining := 90.0
 var lightning := 0.0
 var strike_in := 3.0
@@ -94,11 +96,18 @@ func tick(dt: float, point: Vector3, renderer: NocternaRealmRenderer) -> void:
 			change_weather()
 	position = point
 	sheltered = (absf(point.x+9)<2.7 and absf(point.z+4)<4.1) or (absf(point.x-10)<2.7 and absf(point.z+5)<3.1)
+	if realm != 0:
+		sheltered = false
+		for inverse in homes:
+			var local := inverse*point
+			if absf(local.x)<3.5 and absf(local.z)<3:
+				sheltered = true
+				break
 	wet = move_toward(wet,[0.0,0.62,1.0][mode],dt*0.35)
 	var altitude := sin((hour-6)*PI/12)
 	var day := smoothstep(-0.18,0.24,altitude)
 	rain.visible = not sheltered and wet>0.1
-	leaves.visible = not sheltered and wet<0.4 and day>0.4
+	leaves.visible = realm in [0,1,2] and not sheltered and wet<0.4 and day>0.4
 	flies.visible = not sheltered and day<0.45 and wet<0.25
 	if wet > 0 and not muted and not shower.playing:
 		shower.play()

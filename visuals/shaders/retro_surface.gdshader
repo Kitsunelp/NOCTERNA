@@ -4,6 +4,7 @@ render_mode diffuse_lambert, specular_disabled;
 uniform sampler2D paint : source_color, filter_nearest_mipmap, repeat_enable;
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform vec4 realm_tint : source_color = vec4(1.0);
+uniform bool meadow = false;
 uniform vec2 tile = vec2(1.0);
 uniform float realm_mix : hint_range(0.0, 1.0) = 0.2;
 uniform float color_steps : hint_range(0.0, 64.0, 1.0) = 0.0;
@@ -25,6 +26,12 @@ void vertex() {
 
 void fragment() {
     vec3 col = texture(paint, UV * tile).rgb * base_color.rgb;
+    if (meadow) {
+        float grain = texture(paint, UV * 54.0).g;
+        float track = 1.0 - smoothstep(1.18, 1.78, abs(UV2.x) + (grain - 0.35)*0.65);
+        col = mix(col, vec3(0.29,0.24,0.19)*(0.65+grain), smoothstep(35.,68.,UV2.y));
+        col = mix(col, vec3(0.67,0.39,0.19)*(0.63+grain), track);
+    }
     col *= mix(vec3(1.0), realm_tint.rgb, realm_mix);
     if (color_steps >= 2.0) {
         col = round(col * (color_steps - 1.0)) / (color_steps - 1.0);

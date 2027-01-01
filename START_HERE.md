@@ -1,4 +1,4 @@
-# NOCTERNA — Realm Lookdev Prototype v0.2
+# NOCTERNA — Verdant v0.3
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -6,7 +6,7 @@ rendered without intentionally reducing the 3D resolution.
 
 ## Run the demo
 
-1. Extract the ZIP to a new folder.
+1. Switch to the verdant-v0.3 branch in GitHub Desktop or extract its ZIP.
 2. Open Godot 4.8 (the version used to test this prototype).
 3. In the Project Manager, click **Import**, select the extracted
    `project.godot`, and open the project.
@@ -22,6 +22,23 @@ No plugins, external accounts, assets or network access are required.
 - **F11**: toggle fullscreen at the monitor's resolution.
 - **Extra retro artifacts**: optional subtle clip-position snapping and 24-level
   material color quantization. Off by default for clean native-resolution rendering.
+
+## Explore Verdant
+
+Follow the dirt road north through the arch and across the timber bridge.
+Press **7** for the bridge approach, **8** for the watchtower south of the
+forest, **9** for the northern ruins and **R** to go home. These are playtest
+shortcuts. The river is wadeable. Look west of the forest road for a grotto.
+The gateway, ruins and tower are scenery. There are no quests or realm travel yet.
+
+The map covers 2 km × 2 km. In world/verdant.gd each tile is 80 m wide.
+The player starts in tile (0,0). Crossing a tile border changes the active
+square of up to 49 tiles. Each new tile gets its own seed from its coordinates.
+This keeps trunk positions stable even when you return from another direction.
+The ground mesh also supplies collision. Plants are batched by shape using
+MultiMesh. Small rocks and bushes are decorative. The village and landmark
+structures stay loaded. Tile creation runs on the main thread and may cause
+brief pauses. Distant tiles fill in over several frames after fast travel.
 
 ## Visual direction
 
@@ -89,6 +106,7 @@ scene, registered materials and optional retro toggle. To repeat from a shell:
 godot --headless --editor --import --path . --quit
 godot --headless --path . --script res://tests/smoke.gd
 godot --headless --path . --script res://tests/player.gd
+godot --headless --path . --script res://tests/verdant.gd
 ```
 
 The workspace had no working graphical display. Shader appearance and GPU

@@ -8,7 +8,7 @@ const LOOKS: Array[Resource] = [
 	preload("res://visuals/presets/silent.tres"),
 	preload("res://visuals/presets/abyssal.tres")
 ]
-const SPEED := 7.0
+var terrain := preload("res://world/verdant.gd").new()
 var renderer: NocternaRealmRenderer
 var camera: Camera3D
 var realm_index := 0
@@ -17,13 +17,12 @@ var current_mood: Label
 var retro_button: CheckButton
 var realm_buttons: Array[Button] = []
 var landscape: Node3D
-var _rng := RandomNumberGenerator.new()
 var _materials: Dictionary = {}
 var player = preload("res://player/player.tscn").instantiate()
 var _windmill: Node3D
 
 func _ready() -> void:
-	_rng.seed = 178200
+	add_child(terrain)
 	landscape = Node3D.new()
 	landscape.name = "LookdevLandscape"
 	add_child(landscape)
@@ -37,8 +36,7 @@ func _ready() -> void:
 	add_child(renderer)
 	renderer.setup(world, sun)
 	_make_materials()
-	_make_terrain()
-	_make_path()
+	_setup_world()
 	_make_village()
 	_make_landscape()
 	_make_gate()
@@ -49,9 +47,7 @@ func _ready() -> void:
 	select_realm(0)
 
 func ground_height(x: float, z: float) -> float:
-	var rolling := sin(x * 0.12) * 1.3 + cos(z * 0.1) * 1.05 + sin(x * 0.09 + z * 0.07) * 0.7
-	var edge := smoothstep(8.0, 35.0, abs(x))
-	return rolling * (0.26 + edge * 0.74) + edge * 1.2 + 0.18 * sin(z * 0.28)
+	return terrain.height_at(x,z)
 
 func _texture(a: Color, b: Color, kind: String) -> ImageTexture:
 	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
@@ -80,7 +76,7 @@ func _texture(a: Color, b: Color, kind: String) -> ImageTexture:
 
 func _make_materials() -> void:
 	_materials.grass = renderer.surface(_texture(Color("#51653e"), Color("#a8b578"), "grass"), Color.WHITE, &"terrain", Vector2(24,24))
-	_materials.path = renderer.surface(_texture(Color("#8e7657"), Color("#c5b28a"), "stone"), Color.WHITE, &"terrain", Vector2(2, 10))
+	_materials.grass.set_shader_parameter("meadow", true)
 	_materials.wood = renderer.surface(_texture(Color("#35271f"), Color("#8b6847"), "wood"), Color.WHITE)
 	_materials.wall = renderer.surface(_texture(Color("#a99476"), Color("#e9d7ad"), "plaster"), Color.WHITE)
 	_materials.stone = renderer.surface(_texture(Color("#676765"), Color("#afad9a"), "stone"), Color.WHITE)
@@ -129,39 +125,8 @@ func _cylinder(pos: Vector3, bottom: float, top: float, height: float, sides: in
 	shape.rings = 0
 	return _mesh(shape, pos, mat, parent)
 
-func _ground_vertex(st: SurfaceTool, x: float, z: float, offset: float = 0.0, uv: Vector2 = Vector2.ZERO) -> void:
-	var dx := (ground_height(x + 0.05, z) - ground_height(x - 0.05, z)) / 0.1
-	var dz := (ground_height(x, z + 0.05) - ground_height(x, z - 0.05)) / 0.1
-	st.set_normal(Vector3(-dx, 1.0, -dz).normalized())
-	st.set_uv(uv)
-	st.add_vertex(Vector3(x, ground_height(x, z) + offset, z))
-
-func _make_terrain() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for zi in range(-60, 60, 2):
-		for xi in range(-60, 60, 2):
-			for v in [Vector2(xi,zi),Vector2(xi+2,zi),Vector2(xi+2,zi+2),Vector2(xi,zi),Vector2(xi+2,zi+2),Vector2(xi,zi+2)]:
-				_ground_vertex(st, v.x, v.y, 0.0, (v + Vector2(60,60))/120.0)
-	_mesh(st.commit(), Vector3.ZERO, _materials.grass).create_trimesh_collision()
-	for signum in [-1, 1]:
-		_solid(Vector3(signum*50,0,0),Vector3(1,30,102))
-		_solid(Vector3(0,0,signum*50),Vector3(102,30,1))
-
 func _path_center(z: float) -> float:
-	return sin(z * 0.11) * 1.5
-
-func _make_path() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for z in range(-28, 40):
-		var a := Vector2(_path_center(z)-1.5, z)
-		var b := Vector2(_path_center(z)+1.5, z)
-		var c := Vector2(_path_center(z+1)+1.5, z+1)
-		var d := Vector2(_path_center(z+1)-1.5, z+1)
-		for v in [a,b,c,a,c,d]:
-			_ground_vertex(st, v.x, v.y, 0.045, Vector2((v.x - _path_center(v.y) + 1.5)/3.0, v.y / 68.0))
-	_mesh(st.commit(), Vector3.ZERO, _materials.path)
+	return terrain.road(z)
 
 func _house(x: float, z: float, w: float, h: float, depth: float) -> void:
 	var root := Node3D.new()
@@ -210,38 +175,7 @@ func _make_village() -> void:
 		_box(Vector3(0.48,2.7,0.01),Vector3(0.85,2.8,0.13),_materials.cloth,blade)
 	_box(Vector3.ZERO,Vector3(0.5,0.5,0.55),_materials.wood,_windmill)
 
-func _tree(x: float, z: float, height: float, variant: int) -> void:
-	var y := ground_height(x,z)
-	_cylinder(Vector3(x,y+height*0.33,z),height*0.059,height*0.034,height*0.66,6,_materials.wood).create_convex_collision()
-	if variant == 0:
-		for i in 3:
-			var radius := height*(0.29-i*0.045)
-			_cylinder(Vector3(x,y+height*(0.60+i*0.19),z), radius,0.0,height*0.56,7,_materials.leaf if i < 2 else _materials.leaf_light)
-	else:
-		for i in 3:
-			var canopy := SphereMesh.new()
-			canopy.radius = height * 0.24
-			canopy.height = height * 0.48
-			canopy.radial_segments = 7
-			canopy.rings = 3
-			_mesh(canopy, Vector3(x+sin(i*2.09)*height*0.13,y+height*(0.66+i*0.07),z+cos(i*2.09)*height*0.13),_materials.leaf if i == 0 else _materials.leaf_light)
-
 func _make_landscape() -> void:
-	for i in 78:
-		var x := _rng.randf_range(-48,48)
-		var z := _rng.randf_range(-51,32)
-		if abs(x) < 12.5 or (x>10 and x<19 and abs(z+20)<5):
-			continue
-		_tree(x,z,_rng.randf_range(3.3,6.9),i%2)
-	for i in 17:
-		var angle := lerpf(-PI*0.18, PI*1.18, float(i)/16.0)
-		var r := _rng.randf_range(72,93)
-		var x := cos(angle)*r
-		var z := -sin(angle)*r
-		var h := _rng.randf_range(12,31)
-		var radius := _rng.randf_range(11,19)
-		_cylinder(Vector3(x,h*0.42-3,z),radius,2.0,h,6,_materials.mountain)
-		_cylinder(Vector3(x,h*0.88-3,z),radius*0.3,0.6,h*0.28,6,_materials.snow)
 	for side in [-1.0,1.0]:
 		for i in 10:
 			var z := 17.0 - i*1.8
@@ -317,7 +251,7 @@ func _make_hud() -> void:
 	retro_button.toggled.connect(renderer.set_retro_enabled)
 	box.add_child(retro_button)
 	var info := Label.new()
-	info.text = "Native-resolution 3D • Same landscape, six looks"
+	info.text = "7 Bridge   8 Watchtower   9 Ruins   R Home"
 	info.add_theme_font_size_override("font_size",12)
 	info.modulate = Color("#a9b5bf")
 	box.add_child(info)
@@ -354,15 +288,22 @@ func _unhandled_input(event: InputEvent) -> void:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			else:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		elif event.keycode == KEY_7:
+			_travel(-91)
+		elif event.keycode == KEY_8:
+			_travel(-182)
+		elif event.keycode == KEY_9:
+			_travel(-700)
 		elif event.keycode == KEY_R:
 			_reset_player()
 
 func _process(delta: float) -> void:
+	terrain.stream(player.position)
 	if _windmill:
 		_windmill.rotate_z(delta*0.22)
 
 func _reset_player() -> void:
-	player.reset_at(Vector3(0, ground_height(0, 28) + 0.15, 28))
+	_travel(28)
 
 func _solid(center: Vector3, size: Vector3) -> void:
 	var body := StaticBody3D.new()
@@ -373,3 +314,78 @@ func _solid(center: Vector3, size: Vector3) -> void:
 	shape.size = size
 	collider.shape = shape
 	body.add_child(collider)
+
+func _travel(z: float) -> void:
+	var x := _path_center(z)
+	var dest := Vector3(x,ground_height(x,z)+0.32,z)
+	terrain.update_center(dest)
+	player.reset_at(dest)
+
+func _setup_world() -> void:
+	for key in ["oak","pine","bush"]:
+		_materials[key] = _materials.leaf
+	_materials.trunk = _materials.wood
+	_materials.rock = _materials.stone
+	_materials.crown = _materials.leaf_light
+	_materials.pine_tip = _materials.leaf_light
+	var tuft := ShaderMaterial.new()
+	tuft.shader = preload("res://world/grass.gdshader")
+	_materials.tuft = tuft
+	var flower := StandardMaterial3D.new()
+	flower.albedo_color = Color("#ffcf78")
+	_materials.flower = flower
+	terrain.setup(_materials)
+	for side in [-1,1]:
+		_solid(Vector3(side*1000,60,0),Vector3(1,240,2002))
+		_solid(Vector3(0,60,side*1000),Vector3(2002,240,1))
+	_river_crossing()
+	_landmarks()
+
+func _river_crossing() -> void:
+	var water := ShaderMaterial.new()
+	water.shader = preload("res://world/river.gdshader")
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x in range(-1000,1000,2):
+		for v in [Vector2(x,-8),Vector2(x+2,-8),Vector2(x+2,8),Vector2(x,-8),Vector2(x+2,8),Vector2(x,8)]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(v)
+			st.add_vertex(Vector3(v.x,-0.32,terrain.river(v.x)+v.y))
+	_mesh(st.commit(),Vector3.ZERO,water)
+	for i in 40:
+		_box(Vector3(0,-0.05,-119.75+i*0.5),Vector3(4.6,0.18,0.485),_materials.wood)
+	_solid(Vector3(0,-0.05,-110),Vector3(4.6,0.18,20))
+	for side in [-1,1]:
+		for i in 6:
+			_box(Vector3(side*2.12,-0.08,-120+i*4),Vector3(0.27,2.55,0.27),_materials.wood)
+		_box(Vector3(side*2.12,0.94,-110),Vector3(0.18,0.19,20.25),_materials.wood)
+		_solid(Vector3(side*2.12,0.5,-110),Vector3(0.28,1.2,20.25))
+
+func _landmarks() -> void:
+	var tower := Vector3(24,ground_height(24,-204),-204)
+	_cylinder(tower+Vector3.UP*6,4,3.25,16,10,_materials.stone).create_convex_collision()
+	_cylinder(tower+Vector3.UP*14,4.3,4.3,1,10,_materials.wood)
+	for i in 10:
+		var radial := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/10)
+		_box(tower+radial*3.8+Vector3.UP*15,Vector3(1.2,1.3,1.2),_materials.stone)
+		_box(tower+radial*3.48+Vector3.UP*10,Vector3(0.55,2,0.55),_materials.dark)
+	for i in 12:
+		var point := Vector3(-60,0,-720)+Vector3.RIGHT.rotated(Vector3.UP,i*TAU/12)*11
+		point.y = ground_height(point.x,point.z)
+		var h := 4.0+float(i*7%9)
+		var pillar := _box(point+Vector3.UP*(h/2-1),Vector3(1.8,h,1.8),_materials.stone)
+		pillar.rotation.y = i*TAU/12
+		pillar.create_trimesh_collision()
+		_box(point+Vector3.UP*(h-1),Vector3(2.3,0.6,2.3),_materials.stone)
+	# A shallow grotto of overlapping basalt slabs, open on the south side.
+	var cave := Vector3(-26,ground_height(-26,-310),-310)
+	for i in 9:
+		var angle := i*PI/8.0
+		var offset := Vector3(5*cos(angle),0,-6*sin(angle))
+		var rock := _box(cave+offset,Vector3(3.6,10,3.6),_materials.mountain)
+		rock.rotation = Vector3(0.1,angle,0.12*sin(i))
+		rock.create_trimesh_collision()
+	var cap := _box(cave+Vector3(0,5,-2),Vector3(13,2.6,10),_materials.mountain)
+	cap.rotation.z = 0.08
+	cap.create_trimesh_collision()
+	_cylinder(cave+Vector3(0,1,-3),0.65,0,3,5,_materials.portal)

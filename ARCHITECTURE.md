@@ -27,4 +27,11 @@ Keep the foreign silhouette legible. This is a future story hook.
 
 From spawn, follow the lane north. The inn faces east across the square toward
 the smithy. The fountain sits east of the road to keep a direct route to the arch.
-The hill keep marks the northwest skyline. All buildings are exterior studies.
+The hill keep marks the northwest skyline. The inn and smithy have furnished ground floors. The keep and cottages are exterior studies.
+
+## Development order
+
+1. Architecture and village interiors (v0.4.1).
+2. Living world with time of day, weather, ambient life and sound.
+3. Interface with menus, settings, save/load, character creation and HUD.
+4. RPG systems with combat, equipment, attributes and magic.

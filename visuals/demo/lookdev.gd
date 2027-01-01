@@ -80,7 +80,7 @@ func _make_materials() -> void:
 	_materials.grass = renderer.surface(_texture(Color("#51653e"), Color("#a8b578"), "grass"), Color.WHITE, &"terrain", Vector2(24,24))
 	_materials.grass.set_shader_parameter("meadow", true)
 	_materials.wood = renderer.surface(_texture(Color("#35271f"), Color("#8b6847"), "wood"), Color.WHITE)
-	_materials.wall = renderer.surface(_texture(Color("#a99476"), Color("#e9d7ad"), "plaster"), Color.WHITE)
+	_materials.wall = renderer.surface(_texture(Color("#897762"), Color("#c6ac89"), "plaster"), Color.WHITE)
 	_materials.stone = renderer.surface(_texture(Color("#676765"), Color("#afad9a"), "stone"), Color.WHITE)
 	_materials.roof = renderer.surface(_texture(Color("#553734"), Color("#a16845"), "roof"), Color.WHITE, &"architecture", Vector2(2,2))
 	_materials.leaf = renderer.surface(_texture(Color("#314d42"), Color("#869b5c"), "grass"), Color.WHITE, &"foliage", Vector2(2,2))
@@ -153,7 +153,48 @@ func _house(x: float, z: float, w: float, h: float, depth: float) -> void:
 	_box(Vector3(0,h*0.52,front),Vector3(w+0.05,0.13,0.15),_materials.wood,root)
 	_box(Vector3(0,0.95,front+0.07),Vector3(w*0.21,1.7,0.15),_materials.wood,root)
 	_box(Vector3(0,0.23,front+0.42),Vector3(w*0.29,0.22,0.75),_materials.stone,root)
-	_box(Vector3(w*0.28,h+0.9,-depth*0.28),Vector3(0.43,1.6,0.48),_materials.stone,root)
+	_box(Vector3(w*0.28,h+1.55,-depth*0.28),Vector3(0.55,2.3,0.55),_materials.stone,root)
+
+	var stack := Vector3(w*0.28,h+2.76,-depth*0.28)
+	_box(stack,Vector3(0.74,0.17,0.74),_materials.stone,root)
+	_smoke(root,stack)
+	for side in [-1,1]:
+		var beam := _box(Vector3(side*w*0.5,h*0.5+0.4,0),Vector3(0.14,0.17,depth*0.95),_materials.wood,root)
+		beam.rotation.x = 0.49*side
+		_box(Vector3(side*w*0.5,h+0.34,0),Vector3(0.19,0.22,depth+0.32),_materials.wood,root)
+		_box(Vector3(side*w*0.31,h*0.48,front+0.19),Vector3(w*0.23,0.13,0.34),_materials.wood,root)
+	_box(Vector3(0,h*0.58+0.25,front+0.39),Vector3(w*0.38,0.16,0.95),_materials.roof,root).rotation.x = 0.19
+
+func _smoke(parent: Node3D, stack: Vector3) -> void:
+	var smoke := CPUParticles3D.new()
+	smoke.amount = 9
+	smoke.lifetime = 4.5
+	smoke.preprocess = 2.0
+	smoke.direction = Vector3(0.36,1,0)
+	smoke.spread = 11
+	smoke.initial_velocity_min = 0.85
+	smoke.initial_velocity_max = 1.15
+	smoke.gravity = Vector3(0.15,0,0.03)
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.visibility_range_end = 80
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0,0.24,1.0])
+	ramp.colors = PackedColorArray([Color(0.7,0.66,0.64,0),Color(0.72,0.67,0.64,0.27),Color(0.86,0.82,0.78,0)])
+	smoke.color_ramp = ramp
+	var size := Curve.new()
+	size.add_point(Vector2(0,0.18))
+	size.add_point(Vector2(1,1))
+	smoke.scale_amount_curve = size
+	var puff := SphereMesh.new()
+	puff.radial_segments = 6
+	puff.rings = 3
+	var haze := StandardMaterial3D.new()
+	haze.vertex_color_use_as_albedo = true
+	haze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	puff.material = haze
+	smoke.mesh = puff
+	parent.add_child(smoke)
+	smoke.position = stack
 
 func _make_village() -> void:
 	_house(-5.4, 8, 4.8, 3.0, 4.5)

@@ -35,6 +35,16 @@ func _run() -> void:
 	for i in 120:
 		player.step_motion(dt, Vector2.UP, false, false)
 	assert(player.position.z < -26 and player.is_on_floor())
+	for side in [-1,1]:
+		var start := Vector3(-4,0.2,-4) if side < 0 else Vector3(6.2,0.2,-5)
+		player.reset_at(start)
+		for i in 120:
+			player.step_motion(dt,Vector2(side,0),false,false)
+		var counter := -9.0 if side < 0 else 10.0
+		assert(absf(player.position.x-counter)<0.5 and player.is_on_floor())
+		for i in 90:
+			player.step_motion(dt,Vector2(-side,0),false,false)
+		assert(absf(player.position.x-counter)>3.0)
 	demo._reset_player()
 	assert(player.position.z == 28 and player.velocity == Vector3.ZERO)
 	print("Player tests passed")

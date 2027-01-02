@@ -566,11 +566,8 @@ func _theatre() -> void:
 # One grove per pass. Work in local coordinates so distant groves cull as a unit.
 func passes(scene) -> void:
 	paint["bark"] = scene._materials.bark
-	var leaves := ShaderMaterial.new()
-	leaves.shader = preload("res://visuals/shaders/grove.gdshader")
-	leaves.set_shader_parameter("grain",scene._materials.grass.get_shader_parameter("paint"))
-	leaves.set_shader_parameter("tint",Color(["a3a155","6a5941","e88bb2","f1d181","cbd9e4","44a693"][realm]))
-	paint["leaves"] = leaves
+	var wood = preload("res://visuals/woodland.gd")
+	paint["leaves"] = wood.material("bare" if realm==1 else "oak",Color(["b6a456","6a5941","fca9bb","f1d181","cbd9e4","44a693"][realm]))
 	for side in [-1,1]:
 		root = Node3D.new()
 		scene.landscape.add_child(root)
@@ -592,6 +589,9 @@ func passes(scene) -> void:
 				var p := Vector3(x,scene.ground_height(x,z+d),z+d)
 				frame = Transform3D(Basis(Vector3.UP,yaw),p-root.position)
 				var h := rng.randf_range(7,13)
+				for toe in 5:
+					var a := TAU*toe/5+j
+					_limb(Vector3.UP*0.73,Vector3(1.26*sin(a),-0.2,1.26*cos(a)),0.42)
 				_add("column","bark",Vector3(0,h*0.34,0),Vector3(0.94,h*0.9,0.94))
 				_hit(Vector3(0,h*0.34,0),Vector3(0.85,h*0.85,0.85))
 				for k in 4:
@@ -599,12 +599,13 @@ func passes(scene) -> void:
 					var fork := Vector3(sin(a),0,cos(a))
 					var start := Vector3.UP*h*(0.4+k*0.08)
 					var tip := start+fork*rng.randf_range(2,4)+Vector3.UP*h*0.3
+					if abs(j)==2:
+						tip.z = clampf(tip.z,-1.6,1.6)
 					_limb(start,tip,0.34)
 					for b in [-1,1]:
 						var twig := tip+fork.rotated(Vector3.UP,b*0.74)*1.5+Vector3.UP*1.6
 						_limb(tip,twig,0.14)
-					if realm!=1 or j%4==0:
-						_add("orb","leaves",tip,Vector3(5,3.3,5))
+					_add("spray","leaves",tip+Vector3.UP*1.3,Vector3(6.6,5.2,6.6),Vector3(0,a,0))
 				if j%3!=0:
 					frame.origin = Vector3(x,scene.ground_height(x,z+edge*3.5),z+edge*3.5)-root.position
 					_block("masonry",Vector3(0,0.12,0),Vector3(0.53,1.13,4.15))
@@ -628,26 +629,65 @@ func cascade(scene) -> void:
 	fall.shader = preload("res://world/falls.gdshader")
 	fall.set_shader_parameter("noise_map",scene._materials.grass.get_shader_parameter("paint"))
 	paint["fall"] = fall
+	var veil := MeshInstance3D.new()
+	var plane := QuadMesh.new()
+	plane.size = Vector2(32,16)
+	veil.mesh = plane
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	scene.spray_surface = ShaderMaterial.new()
+	scene.spray_surface.shader = preload("res://world/spray.gdshader")
+	scene.spray_surface.set_shader_parameter("noise_map",scene._materials.grass.get_shader_parameter("paint"))
+	veil.material_override = scene.spray_surface
+	root.add_child(veil)
+	veil.position = Vector3(0,7.7,-6.8)
 	paint["pool"] = fall.duplicate()
 	paint.pool.set_shader_parameter("pool",true)
-	paint["cliff"] = scene._materials.mountain
+	paint["cliff"] = scene._materials.shale
 	_add("column","pool",Vector3(0,-0.23,0),Vector3(29,0.12,29))
 	for j in range(-8,9):
 		var x := j*3.0
 		var z := -14.0+0.023*x*x
 		var h := 20+5*cos(j*0.83)+rng.randf_range(0,4)
-		_add("column","cliff",Vector3(x,h*0.5-3,z),Vector3(6,h+6,6))
+		if abs(j)<2:
+			h = 23.2+0.18*cos(j)
+		if abs(j)<3 or j==-4:
+			_add("crag","cliff",Vector3(x,h-1.8,z+0.1),Vector3(7.3,4.8,6.4))
+			_add("crag","cliff",Vector3(x,h-3.9,z-4.4),Vector3(8.2,12.2,8.6))
+		_add("crag","cliff",Vector3(x,h*0.5-3,z-0.8),Vector3(8.8,h+6,6.9),Vector3(0.042*cos(j),0,0.055*sin(j)))
+		_add("crag","cliff",Vector3(x,4,z-4),Vector3(11,h*1.15,11))
+		if abs(j)>2 and j!=-4:
+			_add("crag","cliff",Vector3(x,2,z+2),Vector3(7,h*0.52,6))
 		_hit(Vector3(x,h*0.5-3,z),Vector3(3.4,h+6,5.3))
 		if abs(j)<2 or j==-4:
-			_box("fall",Vector3(x,h*0.5-0.1,z+3.15),Vector3(2.9,h+0.5,0.8))
+			_box("fall",Vector3(x,h*0.5-0.1,z+3.26),Vector3(3.03,h+0.5,0.94))
 			_add("orb","fall",Vector3(x,0,z+3.4),Vector3(4.2,1.2,3.1))
 		else:
-			_add("orb","canopy",Vector3(x,h,z),Vector3(6,2,6))
+			_add("spray","leaves",Vector3(x,h-0.45,z),Vector3(8,5.7,8),Vector3(0,j*1.78,0))
+			_add("spray","leaves",Vector3(x,1.2,z+4),Vector3(4,3.5,4))
+	for i in 12:
+		var x := (-1.0 if i%2==0 else 1.0)*(7.5+i*1.37)
+		var z := -14.0+0.023*x*x
+		var y := 20+5*cos(x/3*0.83)
+		var ht := 4.8+1.9*sin(i)
+		_add("column","bark",Vector3(x,y,z),Vector3(0.41,ht*1.8,0.41))
+		_add("spray","leaves",Vector3(x,y+ht,z),Vector3(7,ht*1.25,7),Vector3(0,i*0.59,0))
+	for j in 110:
+		var a := rng.randf_range(-1.38,1.38)
+		var r := rng.randf_range(16.5,21.5)
+		var p := Vector3(r*sin(a),0,r*cos(a))
+		if absf(p.x)<2.3:
+			continue
+		var h := rng.randf_range(0.27,0.74)
+		_box("canopy",p+Vector3.UP*h*0.42,Vector3(0.032,h*1.2,0.032))
+		for i in 5:
+			var phi := TAU*i/5
+			_add("orb","ochre" if j%3 else "cloth",p+Vector3(0.065*cos(phi),h,0.065*sin(phi)),Vector3(0.115,0.09,0.115))
+		_add("orb","berry",p+Vector3.UP*(h+0.04),Vector3(0.09,0.075,0.09))
 	for j in 26:
 		var a := j*TAU/26
 		var p := Vector3(sin(a)*15,0,cos(a)*15)
 		if absf(p.x)>3:
-			_add("orb","cliff",p,Vector3(3.8,rng.randf_range(1,3),3))
+			_add("crag","cliff",p,Vector3(3.8,rng.randf_range(1,3),3))
 			_hit(p,Vector3(2.5,1.6,2))
 	_flush(root)
 	pieces.clear()

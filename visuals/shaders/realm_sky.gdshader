@@ -32,6 +32,7 @@ vec3 satellite(vec3 sky_col, vec3 ray, vec3 axis, float radius, vec3 tint) {
     return mix(disc,halo,smoothstep(0.986,1.01,r));
 }
 
+uniform float night_fall = 0.0;
 void sky() {
     vec3 dir = normalize(EYEDIR);
     float h = dir.y;
@@ -58,12 +59,19 @@ void sky() {
         float cloud = smoothstep(0.54,0.71,dye)*smoothstep(0.02,0.18,h);
         color = mix(color,mix(horizon.rgb,sun_tint.rgb,0.35),cloud*(0.52-0.30*aurora_strength));
     }
+    vec2 sparks = uv*vec2(208.,104.);
+    vec2 offset = abs(fract(sparks)-0.5);
+    float glimmer = exp(-length(offset)*23.) + 0.32*exp(-min(offset.x,offset.y)*90.-max(offset.x,offset.y)*9.);
+    color += vec3(1.,0.86,0.76)*glimmer*step(0.966,hash(floor(sparks)))*mask*star_strength;
     float bearing = uv.x*6.2831853;
     float peak = 0.065+0.033*sin(9.*bearing)+0.021*sin(21.*bearing)+0.013*sin(53.*bearing);
+    peak += 0.075*wash(vec2(uv.x*39.,0.7))+0.018*wash(vec2(uv.x*170.,0.5));
+    float snow = smoothstep(0.092,0.137,h+0.04*wash(vec2(uv.x*155.,h*14.)));
     float ridge = (1.-smoothstep(peak,peak+0.003,h))*smoothstep(-0.04,0.03,h);
-    color = mix(color,mix(zenith.rgb,horizon.rgb,0.42),ridge*0.62);
+    vec3 distant = mix(zenith.rgb,horizon.rgb,0.52)+vec3(0.22)*snow*(1.-night_fall);
+    color = mix(color,distant,ridge*0.76);
     float crags = 0.022+0.018*sin(13.*bearing)+0.01*sin(39.*bearing)+0.004*sin(91.*bearing);
     float foothills = (1.-smoothstep(crags,crags+0.002,h))*smoothstep(-0.07,0.01,h);
-    color = mix(color,mix(nadir.rgb,zenith.rgb,0.68)*0.58,foothills*0.72);
+    color = mix(color,mix(nadir.rgb,zenith.rgb,0.68)*mix(0.58,0.09,night_fall),foothills*0.72);
     COLOR = mix(color,horizon.rgb*0.72,storm*0.72);
 }

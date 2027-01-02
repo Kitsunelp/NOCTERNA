@@ -5,6 +5,6 @@ void vertex() {
     VERTEX.x += VERTEX.y * 0.24 * sin(TIME*1.9 + pos.x*0.51 + pos.z*0.39);
 }
 void fragment() {
-    ALBEDO = vec3(0.18,0.30,0.055);
+    ALBEDO = mix(vec3(0.025,0.037,0.012),vec3(0.185,0.235,0.063),UV.y)*(0.72+0.4*UV.x);
     NORMAL = normalize((VIEW_MATRIX * vec4(0.,1.,0.,0.)).xyz);
 }

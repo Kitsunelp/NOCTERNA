@@ -113,6 +113,9 @@ func _draw() -> void:
 		var waterfall := center+MAP.basin()*scale_map
 		draw_circle(waterfall,5,Color("71dcff"))
 		_label(waterfall+Vector2(-45,-12),"Veilwater [B]",14,PAPER)
+	var grove := center+Vector2(360,MAP.pass_z(360))*scale_map
+	draw_circle(grove,4,MOSS)
+	_label(grove+Vector2(-42,27),"Old Gate [H]",14,MOSS)
 	draw_circle(center+Vector2(0,80)*scale_map,4,PAPER)
 	_label(center+Vector2(-94,18),"Crossroads",13,PAPER)
 	var here := center+pos*scale_map

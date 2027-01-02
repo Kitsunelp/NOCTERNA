@@ -75,6 +75,9 @@ func _flush(target: Node3D = null) -> void:
 	orb.radial_segments = 12
 	orb.rings = 6
 	var models := {"box":BoxMesh.new(),"cone":cone,"orb":orb,"column":pillar,"gable":PrismMesh.new()}
+	var wood = preload("res://visuals/woodland.gd")
+	models["crag"] = wood.crag()
+	models["spray"] = wood.cards()
 	for tag: String in pieces:
 		var ids := tag.split("/")
 		var batch := MultiMesh.new()

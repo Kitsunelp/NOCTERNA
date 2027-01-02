@@ -1,17 +1,21 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
-uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D spray : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 tint : source_color;
-varying float height;
+uniform bool skeletal = false;
+varying float shade;
 void vertex(){
-    height = VERTEX.y+0.5;
-    VERTEX.x += sin(TIME*1.2+MODEL_MATRIX[3].x)*height*0.027;
+    vec3 center = MODEL_MATRIX[3].xyz;
+    float phase = dot(center.xz,vec2(0.62,0.37));
+    shade = 0.88 + 0.18*sin(phase);
+    VERTEX.x += sin(TIME*1.25+phase)*(1.0-UV.y)*0.012;
 }
 void fragment(){
-    float clump = texture(grain,UV*vec2(3.,1.5)).g;
-    float leaf = texture(grain,UV*vec2(8.,4.)).g;
-    float cut = mix(clump,leaf,0.45);
-    ALPHA = cut;
-    ALPHA_SCISSOR_THRESHOLD = mix(0.131,0.06,smoothstep(22.,70.,length(VERTEX)));
-    ALBEDO = tint.rgb*(0.25+height*0.47+cut*1.8);
+    vec4 brush = texture(spray,UV);
+    ALPHA = brush.a;
+    float far_mix = smoothstep(18.0,120.0,length(VERTEX));
+    ALPHA_SCISSOR_THRESHOLD = mix(0.42,skeletal ? 0.035 : 0.19,far_mix);
+    vec3 leaf = brush.rgb*tint.rgb*(1.85-UV.y*0.78)*shade;
+    ALBEDO = skeletal ? brush.rgb : leaf;
+    NORMAL = normalize((VIEW_MATRIX*vec4(0.0,1.0,0.0,0.0)).xyz);
 }

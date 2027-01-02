@@ -6,7 +6,15 @@ var ground_material: Material
 
 func configure(index: int, colors: Dictionary) -> void:
 	realm = index
-	palette = colors
+	palette = colors.duplicate()
+	if realm==1:
+		palette.canopy = WOOD.material("bare",Color.WHITE)
+	elif realm==2:
+		palette.canopy = WOOD.material("oak",Color("ffabca"))
+	elif realm==4:
+		palette.canopy = WOOD.material("fir",Color("d6ebef"))
+	elif realm==5:
+		shapes.crown = SphereMesh.new()
 	noise.seed = 2410+index*913
 	var road_paint := ShaderMaterial.new()
 	road_paint.shader = preload("res://world/roads.gdshader")
@@ -48,7 +56,7 @@ func _scatter(id: Vector2i,start: Vector2i,hits: Array) -> Dictionary:
 		match realm:
 			1:
 				_put(parts.trunk,p+Vector3.UP*h*0.44,Vector3(0.6,h*1.1,0.6))
-				_put(parts.pine,p+Vector3.UP*h*0.69,Vector3(2.4,h,2.4))
+				_put(parts.pine,p+Vector3.UP*h*0.69,Vector3(6.0,h,6.0))
 			2:
 				_put(parts.trunk,p+Vector3.UP*h*0.28,Vector3(0.65,h*0.85,0.65))
 				for j in 3:
@@ -60,8 +68,7 @@ func _scatter(id: Vector2i,start: Vector2i,hits: Array) -> Dictionary:
 				continue
 			4:
 				_put(parts.trunk,p+Vector3.UP*h*0.22,Vector3(0.58,h*0.72,0.58))
-				for j in 3:
-					_put(parts.pine,p+Vector3.UP*h*(0.43+j*0.22),Vector3(4-j,h*0.62,4-j))
+				_put(parts.pine,p+Vector3.UP*h*0.6,Vector3(4.6,h*1.12,4.6))
 			5:
 				width = 0.68
 				_put(parts.trunk,p+Vector3.UP*h*0.34,Vector3(1.6,h,1.6))
@@ -82,7 +89,7 @@ func _populate(tile: Node3D,parts: Dictionary) -> void:
 			batch.set_instance_transform(i,items[i])
 		var group := MultiMeshInstance3D.new()
 		group.multimesh = batch
-		group.material_override = palette[{"trunk":"beam","rock":"wall","pine":"canopy","crown":"canopy"}[key]]
+		group.material_override = materials.shale if key=="rock" else palette[{"trunk":"beam","rock":"wall","pine":"canopy","crown":"canopy"}[key]]
 		tile.add_child(group)
 
 func _ground_paint() -> Material:

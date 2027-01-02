@@ -1,4 +1,4 @@
-# NOCTERNA — The High Passes • v0.6.0
+# NOCTERNA — Woodland Light • v0.6.1
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -6,13 +6,29 @@ rendered without intentionally reducing the 3D resolution.
 
 ## Run the demo
 
-1. Switch to the high-passes-v0.6.0 branch in GitHub Desktop or extract its ZIP.
+1. Switch to the woodland-v0.6.1 branch in GitHub Desktop or extract its ZIP.
 2. Open Godot 4.8 (the version used to test this prototype).
 3. In the Project Manager, click **Import**, select the extracted
    `project.godot`, and open the project.
 4. Press F6 only if the lookdev scene is open, or press **F5** from anywhere to run.
 
 No plugins, external accounts, assets or network access are required.
+
+## Woodland Light
+
+* **H** in any realm takes you to the tree-lined gate. Compare the gold branches
+  of Verdant with bare Umbral trees or blossom canopies in Somnari.
+* **1**, then **7**, takes you to the lantern bridge. Press **T** until midnight
+  to see the river against the stars. The bridge retains a flat walking surface.
+* **1**, then **B**, takes you to Veilwater. Choose clear skies with **Y** and
+  noon with **T** to see the rainbow above the spray. **P** pauses the clock.
+* **F1** hides the panel for screenshots. **F3** toggles the frame counter.
+
+The three forest silhouettes use original cutout maps generated at startup.
+Meshes and textures are shared across streamed tiles. Distant scenery uses
+layered sky silhouettes, while the close hillside material responds to slope.
+The new crags at the falls use simplified collision shapes. Decorations
+including flowers and exposed roots have no separate collision.
 
 ## The High Passes
 
@@ -98,7 +114,7 @@ A full day lasts 12 minutes. Weather cycles through clear skies, rain and storms
  
 Press **1** then **R** to return to the Verdant village. At the fountain turn left for Twin Moons Inn or right for Ash & Iron. Look northwest for the keep. Walk straight through either shop entrance. Only the ground floors are open. The cottages and keep are exterior models. See [architecture notes](ARCHITECTURE.md) for the other realms.
 
-Follow the dirt road north through the arch and across the timber bridge.
+Follow the dirt road north through the arch and across the stone bridge.
 Press **7** for the bridge approach, **8** for the watchtower south of the
 forest, **9** for the northern ruins and **R** to go home. These are playtest
 shortcuts. The river is wadeable. Look west of the forest road for a grotto.
@@ -186,6 +202,7 @@ scene, registered materials and optional retro toggle. To repeat from a shell:
 ```sh
 godot --headless --editor --import --path . --quit
 godot --headless --path . --script res://tests/smoke.gd
+godot --headless --path . --script res://tests/landscape.gd
 godot --headless --path . --script res://tests/player.gd
 godot --headless --path . --script res://tests/verdant.gd
 godot --headless --path . --script res://tests/climate.gd

@@ -27,6 +27,7 @@ var climate := preload("res://world/climate.gd").new()
 var player = preload("res://player/player.tscn").instantiate()
 var layer := CanvasLayer.new()
 var fps := Label.new()
+var spray_surface: ShaderMaterial
 var river_surface: ShaderMaterial
 var _windmill: Node3D
 
@@ -85,6 +86,10 @@ func _make_materials() -> void:
 	ashlar.shader = preload("res://visuals/shaders/ashlar.gdshader")
 	ashlar.set_shader_parameter("blocks",pigment.make("stone"))
 	_materials.ashlar = ashlar
+	var shale := ShaderMaterial.new()
+	shale.shader = preload("res://visuals/shaders/shale.gdshader")
+	shale.set_shader_parameter("stone",pigment.make("ground"))
+	_materials.shale = shale
 	_materials.bark = renderer.surface(pigment.make("bark"),Color.WHITE,&"architecture",Vector2(1,2))
 	_materials.grass = renderer.surface(pigment.make("ground"), Color.WHITE, &"terrain", Vector2(24,24))
 	_materials.grass.set_shader_parameter("meadow", true)
@@ -362,7 +367,7 @@ func _swap_world() -> void:
 		_make_village()
 		_make_landscape()
 		_make_gate()
-		info.text = "7 Bridge   8 Tower   9 Ruins   B Falls   R Home"
+		info.text = "7 Bridge   8 Tower   9 Ruins   B Falls   H Grove"
 	else:
 		terrain = preload("res://world/realm_land.gd").new()
 		add_child(terrain)
@@ -431,6 +436,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			else:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		elif event.keycode == KEY_H:
+			var z := MAP.pass_z(343)
+			var dest := Vector3(343,ground_height(343,z)+0.3,z)
+			_update_town(dest)
+			terrain.update_center(dest)
+			player.reset_at(dest)
+			player.rotation.y = -PI/2-atan((MAP.pass_z(360)-z)/17)
 		elif event.keycode == KEY_B and realm_index==0:
 			var p := MAP.basin()
 			var dest := Vector3(p.x,11.3,p.y+21)
@@ -453,7 +465,9 @@ func _process(delta: float) -> void:
 	terrain.stream_async(player.position)
 	climate.tick(delta,player.position,renderer)
 	if realm_index==0 and river_surface:
-		river_surface.set_shader_parameter("night",1.0-smoothstep(-0.18,0.24,sin((climate.hour-6)*PI/12)))
+		var day := smoothstep(-0.18,0.24,sin((climate.hour-6)*PI/12))
+		river_surface.set_shader_parameter("night",1.0-day)
+		spray_surface.set_shader_parameter("daylight",day if climate.mode==0 else 0.0)
 	if _windmill:
 		_windmill.rotate_z(delta*0.22)
 
@@ -501,12 +515,13 @@ func _travel(z: float) -> void:
 	player.reset_at(dest)
 
 func _setup_world() -> void:
-	for key in ["oak","pine","bush"]:
-		_materials[key] = _materials.leaf
+	var wood = preload("res://visuals/woodland.gd")
+	_materials.oak = wood.material("oak",Color("7e9d5e"))
+	_materials.pine = wood.material("fir",Color("537b62"))
+	_materials.bush = wood.material("oak",Color("86974a"))
 	_materials.trunk = _materials.bark
-	_materials.rock = _materials.stone
-	_materials.crown = _materials.leaf_light
-	_materials.pine_tip = _materials.leaf_light
+	_materials.rock = _materials.shale
+	_materials.crown = wood.material("oak",Color("a7ad5d"))
 	var tuft := ShaderMaterial.new()
 	tuft.shader = preload("res://world/grass.gdshader")
 	_materials.tuft = tuft
@@ -533,18 +548,45 @@ func _river_crossing() -> void:
 			st.set_uv(v)
 			st.add_vertex(Vector3(v.x,-0.32,terrain.river(v.x)+v.y))
 	_mesh(st.commit(),Vector3.ZERO,water)
-	for i in 40:
-		_box(Vector3(0,-0.05,-119.75+i*0.5),Vector3(4.6,0.18,0.485),_materials.wood)
+	# Flat collision surface with short coping stones on both sides.
+	_box(Vector3(0,-0.14,-110),Vector3(4.6,0.36,20),_materials.ashlar)
 	_solid(Vector3(0,-0.05,-110),Vector3(4.6,0.18,20))
 	for side in [-1,1]:
-		for i in 6:
-			_box(Vector3(side*2.12,-0.08,-120+i*4),Vector3(0.27,2.55,0.27),_materials.wood)
-		_box(Vector3(side*2.12,0.94,-110),Vector3(0.18,0.19,20.25),_materials.wood)
-		_solid(Vector3(side*2.12,0.5,-110),Vector3(0.28,1.2,20.25))
+		var x: float = side*2.12
+		_box(Vector3(x,0.26,-110),Vector3(0.46,1.16,20.25),_materials.ashlar)
+		_solid(Vector3(x,0.43,-110),Vector3(0.5,0.95,20.25))
+		for i in 14:
+			_box(Vector3(x,0.88,-119.36+1.44*i),Vector3(0.54,0.13,1.41),_materials.ashlar)
+		for z in [-119.6,-100.4]:
+			_box(Vector3(x,0.65,z),Vector3(0.78,1.94,0.78),_materials.ashlar)
+			_box(Vector3(x,1.66,z),Vector3(0.93,0.18,0.93),_materials.ashlar)
+			_box(Vector3(x,2.08,z),Vector3(0.4,0.7,0.4),_materials.window)
+			_cylinder(Vector3(x,2.58,z),0.52,0.08,0.34,4,_materials.dark)
+			for post in [-1,1]:
+				_box(Vector3(x+post*0.21,2.08,z),Vector3(0.045,0.74,0.46),_materials.dark)
+			var lamp := OmniLight3D.new()
+			lamp.light_color = Color("ffc37a")
+			lamp.light_energy = 1.9
+			lamp.omni_range = 6
+			lamp.distance_fade_enabled = true
+			lamp.distance_fade_begin = 27
+			lamp.distance_fade_length = 10
+			landscape.add_child(lamp)
+			lamp.position = Vector3(x,2.08,z)
+		for i in 7:
+			var z := -98.0+i*2.4
+			var edge: float = side*3.25
+			var y := ground_height(edge,z)
+			_box(Vector3(edge,y+0.4,z),Vector3(0.16,1.32,0.16),_materials.bark)
+			if i<6:
+				for height in [0.36,0.82]:
+					var dy := ground_height(edge,z+2.4)-y
+					_box(Vector3(edge,y+height+dy*0.5,z+1.2),Vector3(0.12,0.13,2.44),_materials.wood).rotation.x = -atan(dy/2.4)
+		_solid(Vector3(side*3.25,0.48,-90.8),Vector3(0.18,1.1,14.56))
 
 func _landmarks() -> void:
 	var tower := Vector3(24,ground_height(24,-204),-204)
-	_cylinder(tower+Vector3.UP*6,4,3.25,16,10,_materials.stone).create_convex_collision()
+	_cylinder(tower+Vector3.UP*6,4,3.25,16,10,_materials.ashlar).create_convex_collision()
 	_cylinder(tower+Vector3.UP*14,4.3,4.3,1,10,_materials.wood)
 	for i in 10:
 		var radial := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/10)

@@ -90,11 +90,14 @@ func set_climate(hour: float, day: float, wet: float, flash: float) -> void:
 	var look := active_look
 	var env := _world.environment
 	var overcast := Color("67778a")
-	var night := Color(["253256","24463e","49306b","30477b","344867","142b40"][_realm_slot(look.title)])
+	var slot := _realm_slot(look.title)
+	var night := Color(["283565","285043","892e7c","30477b","49405c","122d49"][slot])
+	var dusk := Color(["101544","111b22","281464","171d52","211935","060e29"][slot])
+	_sky_material.set_shader_parameter("night_fall",1-day)
 	var noon := smoothstep(0.26,1.0,sin((hour-6)*PI/12))
 	var horizon := look.horizon.lerp(look.zenith,0.48*noon).lerp(overcast,wet*0.84)
 	_sky_material.set_shader_parameter("horizon",night.lerp(horizon,day).lightened(flash))
-	_sky_material.set_shader_parameter("zenith",Color("090b21").lerp(look.zenith.lerp(overcast,wet*0.8),day).lightened(flash))
+	_sky_material.set_shader_parameter("zenith",dusk.lerp(look.zenith.lerp(overcast,wet*0.8),day).lightened(flash))
 	_sky_material.set_shader_parameter("star_strength",maxf(look.stars,1-day)*(1-wet))
 	_sky_material.set_shader_parameter("sun_tint",night.lerp(look.sun_color,day).lerp(overcast,wet))
 	_sky_material.set_shader_parameter("storm",wet)
@@ -106,3 +109,5 @@ func set_climate(hour: float, day: float, wet: float, flash: float) -> void:
 	env.ambient_light_energy = lerpf(0.46,look.ambient_energy,day)+flash
 	env.fog_light_color = night.lerp(look.fog_color.lerp(overcast,wet).lerp(horizon,0.37*noon),day).lightened(flash)
 	env.fog_density = look.fog_density*(1+wet*1.3+0.35*(1-day))
+	env.fog_height = 3.5
+	env.fog_height_density = 0.045 if slot in [0,1,4] else 0.018

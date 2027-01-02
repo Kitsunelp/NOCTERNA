@@ -13,7 +13,9 @@ uniform float color_steps : hint_range(0.0, 64.0, 1.0) = 0.0;
 uniform float snap_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float snap_height : hint_range(120.0, 1080.0) = 540.0;
 
+varying float slope;
 void vertex() {
+    slope = 1.0 - clamp(NORMAL.y,0.0,1.0);
     vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
     if (snap_amount > 0.001 && clip.w > 0.01) {
         vec2 grid = vec2(snap_height * VIEWPORT_SIZE.x / max(VIEWPORT_SIZE.y, 1.0), snap_height);
@@ -33,10 +35,16 @@ void fragment() {
         float edge = abs(UV2.x) + (grain-0.35)*0.78 + 0.22*sin(UV.y*114.) + (mottling-0.35)*1.4;
         float track = 1.0 - smoothstep(0.94, 1.96, edge);
         float rut = 1.0-smoothstep(0.06,0.31,abs(abs(UV2.x)-0.83));
-        col *= 0.75 + 1.12*mottling;
+        col *= 0.72 + 1.23*mottling;
+        float exposed = smoothstep(0.055,0.19,slope+0.09*(grain-0.15));
+        vec3 scree = mix(vec3(0.085,0.073,0.061),vec3(0.38,0.37,0.34),clamp(1.8*grain+mottling,0.0,1.0));
+        col = mix(col,scree,exposed);
         col = mix(col,vec3(0.21,0.15,0.078)*(0.68+grain),smoothstep(0.12,0.26,patches)*0.56);
         col = mix(col, vec3(0.29,0.24,0.19)*(0.65+grain), smoothstep(35.,68.,UV2.y));
         col = mix(col, vec3(0.31,0.226,0.14)*(0.52+1.56*grain+0.46*mottling-0.18*rut), track*0.86);
+        float verge = smoothstep(1.2,1.8,edge)*(1.0-smoothstep(1.8,2.54,edge));
+        col *= 1.0 - 0.25*verge;
+        col += vec3(0.12,0.108,0.083)*smoothstep(0.235,0.34,grain)*track;
     }
     col *= mix(vec3(1.0), realm_tint.rgb, realm_mix);
     if (color_steps >= 2.0) {

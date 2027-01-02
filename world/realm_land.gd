@@ -21,6 +21,7 @@ func configure(index: int, colors: Dictionary) -> void:
 	road_paint.set_shader_parameter("paint",palette.ground.albedo_texture)
 	road_paint.set_shader_parameter("ground_tint",palette.ground.albedo_color)
 	road_paint.set_shader_parameter("paving",palette.trim.albedo_color)
+	road_paint.set_shader_parameter("pavers",materials.ashlar.get_shader_parameter("blocks"))
 	ground_material = road_paint
 
 func _route(z: float) -> float:

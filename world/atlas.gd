@@ -50,7 +50,10 @@ static func grade(x: float,z: float,y: float) -> float:
 	if absf(x)<720 and absf(absf(z)-480)<130:
 		var u := clampf((absf(x)-108.0)/504.0,0,1)
 		var ridge := sin(PI*u)
-		y = lerpf(14*ridge*ridge,y,smoothstep(6,72,absf(z-pass_z(x))))
+		var offset := z-pass_z(x)
+		var bank := smoothstep(4.0,17.0,absf(offset))*(1.0-smoothstep(17,50,absf(offset)))
+		var lift := bank*ridge*ridge*(3.6+1.6*cos(x*0.16)+sin(z*0.19))
+		y = lerpf(14*ridge*ridge+lift,y,smoothstep(6,72,absf(offset)))
 	var i := district(x,z)
 	if i<0:
 		return y
@@ -65,7 +68,8 @@ static func crossroad(x: float) -> float:
 static func pass_z(x: float) -> float:
 	var a := absf(x)
 	var arc := smoothstep(110,230,a)*(1-smoothstep(490,610,a))
-	return (-480.0 if x>=0 else 466.0)+arc*(26*sin(a/68)+9*cos(a/39))
+	var bend := (1-smoothstep(28,75,absf(a-360)))*3.4*sin((a-360)*0.11)
+	return (-480.0 if x>=0 else 466.0)+arc*(26*sin(a/68)+9*cos(a/39))+bend
 
 static func clear_plot(x: float,z: float) -> bool:
 	if absf(x)<=720 and absf(absf(z)-480)<60 and absf(z-pass_z(x))<5:

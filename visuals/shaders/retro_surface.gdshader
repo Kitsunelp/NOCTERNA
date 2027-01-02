@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert, specular_schlick_ggx;
+uniform sampler2D pavers : source_color, repeat_enable, filter_linear_mipmap;
+uniform float wet = 0.0;
 
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 base_color : source_color = vec4(1.0);
@@ -27,6 +29,7 @@ void vertex() {
 }
 
 void fragment() {
+    float sheen = 0.0;
     vec3 col = texture(paint, UV * tile).rgb * base_color.rgb;
     if (meadow) {
         float grain = texture(paint, UV * 54.0).g;
@@ -42,6 +45,11 @@ void fragment() {
         col = mix(col,vec3(0.21,0.15,0.078)*(0.68+grain),smoothstep(0.12,0.26,patches)*0.56);
         col = mix(col, vec3(0.29,0.24,0.19)*(0.65+grain), smoothstep(35.,68.,UV2.y));
         col = mix(col, vec3(0.31,0.226,0.14)*(0.52+1.56*grain+0.46*mottling-0.18*rut), track*0.86);
+        vec3 worn = texture(pavers,UV*39.0+vec2(grain,mottling)*0.045).rgb;
+        float cobbles = smoothstep(0.08,0.21,mottling+0.23*grain)*track;
+        col = mix(col,worn*vec3(1.0,0.91,0.78),cobbles*0.79);
+        sheen = wet*track*smoothstep(0.06,0.19,grain);
+        col *= 1.0 - 0.28*wet;
         float verge = smoothstep(1.2,1.8,edge)*(1.0-smoothstep(1.8,2.54,edge));
         col *= 1.0 - 0.25*verge;
         col += vec3(0.12,0.108,0.083)*smoothstep(0.235,0.34,grain)*track;
@@ -51,5 +59,6 @@ void fragment() {
         col = round(col * (color_steps - 1.0)) / (color_steps - 1.0);
     }
     ALBEDO = col;
-    ROUGHNESS = 1.0;
+    ROUGHNESS = 1.0-0.74*sheen;
+    SPECULAR = 0.56*sheen;
 }

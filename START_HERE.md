@@ -1,4 +1,4 @@
-# NOCTERNA — Woodland Light • v0.6.1
+# NOCTERNA — Moss and Mist • v0.6.2
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -6,13 +6,24 @@ rendered without intentionally reducing the 3D resolution.
 
 ## Run the demo
 
-1. Switch to the woodland-v0.6.1 branch in GitHub Desktop or extract its ZIP.
+1. Switch to the moss-v0.6.2 branch in GitHub Desktop or extract its ZIP.
 2. Open Godot 4.8 (the version used to test this prototype).
 3. In the Project Manager, click **Import**, select the extracted
    `project.godot`, and open the project.
 4. Press F6 only if the lookdev scene is open, or press **F5** from anywhere to run.
 
 No plugins, external accounts, assets or network access are required.
+
+## Moss and Mist
+
+Press **1** then **H** to approach the old gate in Verdant. The path bends
+between the two towers. Try **2** then **H** for the bare trees in Umbral.
+Use **T** to reach midnight and **Y** for rain. The paving darkens and catches
+light as it gets wet. The gate mist thins as you walk into the open hills.
+
+Press **1** then **B** to see Veilwater. The water now follows curved sheets
+over a rock lip. Look for wildflowers on the near shore and ferns under the
+trees. The pool is shallow, and the cliffs use simplified collision.
 
 ## Woodland Light
 

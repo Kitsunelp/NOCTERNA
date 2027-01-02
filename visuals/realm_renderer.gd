@@ -111,3 +111,13 @@ func set_climate(hour: float, day: float, wet: float, flash: float) -> void:
 	env.fog_density = look.fog_density*(1+wet*1.3+0.35*(1-day))
 	env.fog_height = 3.5
 	env.fog_height_density = 0.045 if slot in [0,1,4] else 0.018
+
+func grove_light(amount: float,realm: int,hour: float) -> void:
+	var env := _world.environment
+	var day := smoothstep(-0.18,0.24,sin((hour-6)*PI/12))
+	var sunlight := Color(["e2cb93","84aa88","f3a4c1","fff0cd","aaaabc","4b887f"][realm])
+	var midnight := Color(["234377","27644e","603377","4c5f99","443753","17625e"][realm])
+	env.fog_light_color = env.fog_light_color.lerp(midnight.lerp(sunlight,day),amount*0.56)
+	env.fog_density += amount*0.011
+	env.fog_height = lerpf(env.fog_height,15.0,amount)
+	env.ambient_light_energy *= 1.0-amount*0.16

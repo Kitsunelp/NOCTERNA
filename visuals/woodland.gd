@@ -112,3 +112,63 @@ static func crag() -> ArrayMesh:
 	st.generate_normals()
 	meshes.rock = st.commit()
 	return meshes.rock
+
+# Ring-built trunk with an off-centre crown, ridges and a flared foot.
+static func bole() -> ArrayMesh:
+	if meshes.has("bole"):
+		return meshes.bole
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := [Vector3(0,-0.5,0.83),Vector3(0,-0.36,0.57),Vector3(-0.07,-0.23,0.48),Vector3(0.14,0.03,0.41),Vector3(0.07,0.19,0.36),Vector3(0.39,0.34,0.27),Vector3(0.24,0.5,0.15)]
+	for i in 9:
+		for level in rings.size()-1:
+			for corner in [0,1,2,2,1,3]:
+				var j: int = i+(corner%2)
+				var row: int = level+(corner>>1)
+				var ring: Vector3 = rings[row]
+				var a := TAU*j/9.0+ring.y*0.32
+				var r := ring.z*(1+0.17*sin(4*a+ring.y))
+				st.set_uv(Vector2(j/9.0,0.5-ring.y))
+				st.add_vertex(Vector3(ring.x+r*cos(a),ring.y,r*sin(a)+0.17*sin(ring.y*5)))
+	st.generate_normals()
+	meshes.bole = st.commit()
+	return meshes.bole
+
+# Water follows a rounded lip, accelerates down the face and fans out at impact.
+# UV.y is travel time so the moving texture speeds up as each ribbon falls.
+static func curtain() -> ArrayMesh:
+	if meshes.has("curtain"):
+		return meshes.curtain
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 8:
+		for j in 14:
+			for corner in [0,1,2,2,1,3]:
+				var u := (i+float(corner%2))/8.0
+				var v := (j+float(corner>>1))/14.0
+				var x := (u-0.5)*(0.81+v*v*0.42)+0.024*sin(v*8+u*5)
+				var y := 0.5-v*v
+				var z := -0.51*(1-smoothstep(0,0.27,v))+v*0.33+0.027*sin(u*13+v*4)
+				st.set_uv(Vector2(u,v))
+				st.add_vertex(Vector3(x,y,z))
+	st.generate_normals()
+	meshes.curtain = st.commit()
+	return meshes.curtain
+
+# One mesh for each clump keeps the undergrowth in a single instanced draw.
+static func fern() -> ArrayMesh:
+	if meshes.has("fern"):
+		return meshes.fern
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 9:
+		var side := Vector3.RIGHT.rotated(Vector3.UP,j*2.4)
+		var right := side.cross(Vector3.UP)
+		var tip := side*(0.43+0.07*cos(j*4.2))+Vector3.UP*(0.24+0.19*sin(j*5.1))
+		var mid := tip*0.55+Vector3.UP*0.23
+		for p in [Vector3.ZERO,mid-right*0.065,mid+right*0.065,mid+right*0.065,mid-right*0.065,tip]:
+			st.set_uv(Vector2(j/9.0,p.length()*1.77))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(p)
+	meshes.fern = st.commit()
+	return meshes.fern

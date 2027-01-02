@@ -28,6 +28,7 @@ var player = preload("res://player/player.tscn").instantiate()
 var layer := CanvasLayer.new()
 var fps := Label.new()
 var spray_surface: ShaderMaterial
+var realm_stone: ShaderMaterial
 var river_surface: ShaderMaterial
 var _windmill: Node3D
 
@@ -93,6 +94,7 @@ func _make_materials() -> void:
 	_materials.bark = renderer.surface(pigment.make("bark"),Color.WHITE,&"architecture",Vector2(1,2))
 	_materials.grass = renderer.surface(pigment.make("ground"), Color.WHITE, &"terrain", Vector2(24,24))
 	_materials.grass.set_shader_parameter("meadow", true)
+	_materials.grass.set_shader_parameter("pavers",ashlar.get_shader_parameter("blocks"))
 	_materials.wood = renderer.surface(_texture(Color("#35271f"), Color("#8b6847"), "wood"), Color.WHITE)
 	_materials.wall = renderer.surface(_texture(Color("#897762"), Color("#c6ac89"), "plaster"), Color.WHITE)
 	_materials.stone = renderer.surface(_texture(Color("#676765"), Color("#afad9a"), "stone"), Color.WHITE)
@@ -377,6 +379,9 @@ func _swap_world() -> void:
 			_solid(Vector3(side*1000,0,0),Vector3(1,300,2002))
 			_solid(Vector3(0,0,side*1000),Vector3(2002,300,1))
 		info.text = SETTLEMENTS.NAMES[realm_index]+"    •    R Arrival"
+	realm_stone = _materials.ashlar.duplicate()
+	if realm_index:
+		realm_stone.set_shader_parameter("limestone",terrain.palette.wall.albedo_color.lerp(Color.WHITE,0.52))
 	var crossing := preload("res://world/city.gd").new()
 	crossing.construct(self,6)
 	crossing.relics(self)
@@ -464,6 +469,16 @@ func _process(delta: float) -> void:
 	_update_town(player.position)
 	terrain.stream_async(player.position)
 	climate.tick(delta,player.position,renderer)
+	realm_stone.set_shader_parameter("wet",climate.wet)
+	_materials.ashlar.set_shader_parameter("wet",climate.wet)
+	_materials.grass.set_shader_parameter("wet",climate.wet)
+	if realm_index:
+		terrain.ground_material.set_shader_parameter("wet",climate.wet)
+	# Local mist stays around the grove, leaving views over the valley open.
+	var p: Vector3 = player.position
+	var fog_weight := 1.0-smoothstep(24,78,Vector2(absf(p.x)-360,p.z-MAP.pass_z(p.x)).length())
+	if fog_weight>0:
+		renderer.grove_light(fog_weight,realm_index,climate.hour)
 	if realm_index==0 and river_surface:
 		var day := smoothstep(-0.18,0.24,sin((climate.hour-6)*PI/12))
 		river_surface.set_shader_parameter("night",1.0-day)

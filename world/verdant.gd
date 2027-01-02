@@ -59,11 +59,7 @@ func _natural_height(x: float, z: float) -> float:
 
 func setup(mats: Dictionary) -> void:
 	materials = mats
-	var trunk := CylinderMesh.new()
-	trunk.radial_segments = 6
-	trunk.rings = 0
-	trunk.top_radius = 0.32
-	shapes.trunk = trunk
+	shapes.trunk = WOOD.bole()
 	for key in ["pine","oak","bush"]:
 		shapes[key] = WOOD.cards()
 	shapes.rock = WOOD.crag()

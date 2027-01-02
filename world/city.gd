@@ -31,9 +31,7 @@ func construct(scene, index: int) -> void:
 			m.emission_enabled = true
 			m.emission = Color("14404d")
 		paint[entry[0]] = m
-	paint["masonry"] = scene._materials.ashlar.duplicate()
-	if realm:
-		paint.masonry.set_shader_parameter("limestone",paint.wall.albedo_color.lerp(Color.WHITE,0.52))
+	paint["masonry"] = scene.realm_stone
 	match index:
 		0: _capital()
 		1: _market()
@@ -87,9 +85,9 @@ func _lamp(p: Vector3) -> void:
 	_box("trim",p+Vector3.UP*0.34,Vector3(0.37,0.68,0.37))
 	_add("orb","lamp",p+Vector3.UP*2.95,Vector3(0.52,0.74,0.52))
 	_add("cone","roof",p+Vector3.UP*3.42,Vector3(0.88,0.44,0.88))
-	if street_lamps%4 == 1:
+	if street_lamps%4 == 1 or (site==6 and root.name.begins_with("Pass")):
 		var light := OmniLight3D.new()
-		light.light_color = paint.lamp.albedo_color if realm else Color("ffba76")
+		light.light_color = Color("c1ffdf") if realm==1 else (paint.lamp.albedo_color if realm else Color("ffba76"))
 		light.light_energy = 1.5
 		light.omni_range = 8.0
 		light.distance_fade_enabled = true
@@ -566,11 +564,16 @@ func _theatre() -> void:
 # One grove per pass. Work in local coordinates so distant groves cull as a unit.
 func passes(scene) -> void:
 	paint["bark"] = scene._materials.bark
+	paint["fern"] = scene._materials.tuft
+	paint["cliff"] = scene._materials.shale
+	var scatter := RandomNumberGenerator.new()
+	scatter.seed = 6851+realm
 	var wood = preload("res://visuals/woodland.gd")
 	paint["leaves"] = wood.material("bare" if realm==1 else "oak",Color(["b6a456","6a5941","fca9bb","f1d181","cbd9e4","44a693"][realm]))
 	for side in [-1,1]:
 		root = Node3D.new()
 		scene.landscape.add_child(root)
+		root.name = "PassEast" if side>0 else "PassWest"
 		var x0: float = 360.0*side
 		root.position = Vector3(x0,scene.ground_height(x0,MAP.pass_z(x0)),MAP.pass_z(x0))
 		body = StaticBody3D.new()
@@ -578,21 +581,24 @@ func passes(scene) -> void:
 		var slope := (MAP.pass_z(x0+1)-MAP.pass_z(x0-1))*0.5
 		frame = Transform3D(Basis(Vector3.UP,-PI/2-atan(slope)),Vector3.ZERO)
 		_arch(0)
+		_gatehouse()
+		_verge(scene,x0,scatter)
 		for j in range(-16,17):
 			if abs(j)<2:
 				continue
-			var x: float = x0+j*4.0
+			var x: float = x0+j*4.0+scatter.randf_range(-1.1,1.1)
 			var z := MAP.pass_z(x)
 			var yaw := -PI/2-atan((MAP.pass_z(x+1)-MAP.pass_z(x-1))*0.5)
 			for edge in [-1,1]:
-				var d: float = edge*rng.randf_range(5.4,8.5)
+				var d: float = edge*rng.randf_range(5.1,10.0)
 				var p := Vector3(x,scene.ground_height(x,z+d),z+d)
 				frame = Transform3D(Basis(Vector3.UP,yaw),p-root.position)
 				var h := rng.randf_range(7,13)
 				for toe in 5:
 					var a := TAU*toe/5+j
 					_limb(Vector3.UP*0.73,Vector3(1.26*sin(a),-0.2,1.26*cos(a)),0.42)
-				_add("column","bark",Vector3(0,h*0.34,0),Vector3(0.94,h*0.9,0.94))
+				var width := scatter.randf_range(0.74,1.37)
+				_add("bole","bark",Vector3(0,h*0.34,0),Vector3(width,h*0.9,width),Vector3(0,scatter.randf()*TAU,0))
 				_hit(Vector3(0,h*0.34,0),Vector3(0.85,h*0.85,0.85))
 				for k in 4:
 					var a := k*1.57+j*0.63
@@ -609,6 +615,7 @@ func passes(scene) -> void:
 				if j%3!=0:
 					frame.origin = Vector3(x,scene.ground_height(x,z+edge*3.5),z+edge*3.5)-root.position
 					_block("masonry",Vector3(0,0.12,0),Vector3(0.53,1.13,4.15))
+					_box("masonry",Vector3(0,0.73,0),Vector3(0.63,0.14,4.1))
 		_flush(root)
 		pieces.clear()
 
@@ -629,6 +636,9 @@ func cascade(scene) -> void:
 	fall.shader = preload("res://world/falls.gdshader")
 	fall.set_shader_parameter("noise_map",scene._materials.grass.get_shader_parameter("paint"))
 	paint["fall"] = fall
+	var wood = preload("res://visuals/woodland.gd")
+	paint["leaves"] = wood.material("oak",Color("6a8d48"))
+	paint["fir"] = wood.material("fir",Color("4d724f"))
 	var veil := MeshInstance3D.new()
 	var plane := QuadMesh.new()
 	plane.size = Vector2(32,16)
@@ -643,7 +653,7 @@ func cascade(scene) -> void:
 	paint["pool"] = fall.duplicate()
 	paint.pool.set_shader_parameter("pool",true)
 	paint["cliff"] = scene._materials.shale
-	_add("column","pool",Vector3(0,-0.23,0),Vector3(29,0.12,29))
+	_add("column","pool",Vector3(0,-0.23,0),Vector3(36,0.12,36))
 	for j in range(-8,9):
 		var x := j*3.0
 		var z := -14.0+0.023*x*x
@@ -659,8 +669,10 @@ func cascade(scene) -> void:
 			_add("crag","cliff",Vector3(x,2,z+2),Vector3(7,h*0.52,6))
 		_hit(Vector3(x,h*0.5-3,z),Vector3(3.4,h+6,5.3))
 		if abs(j)<2 or j==-4:
-			_box("fall",Vector3(x,h*0.5-0.1,z+3.26),Vector3(3.03,h+0.5,0.94))
-			_add("orb","fall",Vector3(x,0,z+3.4),Vector3(4.2,1.2,3.1))
+			for i in 3:
+				var w := 1.1+0.38*cos(j*5.6+i)
+				_add("curtain","fall",Vector3(x+i-1,h*0.5-0.14,z+3.1+0.21*sin(i+j)),Vector3(w,h+0.58,4.4))
+			_add("crag","cliff",Vector3(x,h-1.35,z-1.3),Vector3(7,4.3,6))
 		else:
 			_add("spray","leaves",Vector3(x,h-0.45,z),Vector3(8,5.7,8),Vector3(0,j*1.78,0))
 			_add("spray","leaves",Vector3(x,1.2,z+4),Vector3(4,3.5,4))
@@ -671,6 +683,18 @@ func cascade(scene) -> void:
 		var ht := 4.8+1.9*sin(i)
 		_add("column","bark",Vector3(x,y,z),Vector3(0.41,ht*1.8,0.41))
 		_add("spray","leaves",Vector3(x,y+ht,z),Vector3(7,ht*1.25,7),Vector3(0,i*0.59,0))
+	# Small drifts, with a clear walking lane down the middle.
+	for clump in [Vector3(1.45,0,18.3),Vector3(-2.3,0,17.7),Vector3(4,0,16.9),Vector3(-6,0,16.4)]:
+		for k in 11:
+			var spot: Vector3 = clump+Vector3(rng.randf_range(-0.67,0.67),0,rng.randf_range(-0.6,0.6))
+			var height := rng.randf_range(0.42,0.94)
+			var center := spot+Vector3.UP*height
+			_box("canopy",spot+Vector3.UP*height*0.42,Vector3(0.027,height*1.2,0.027))
+			_add("fern","fern",spot,Vector3(0.46,height,0.56),Vector3(0,k,0))
+			for petal in 5:
+				var phi := TAU*petal/5
+				_add("orb","ochre" if k%4!=0 else "cloth",center+Vector3(0.064*cos(phi),0,0.064*sin(phi)),Vector3(0.126,0.09,0.126))
+			_add("orb","berry",center+Vector3.UP*0.026,Vector3(0.084,0.094,0.084))
 	for j in 110:
 		var a := rng.randf_range(-1.38,1.38)
 		var r := rng.randf_range(16.5,21.5)
@@ -686,8 +710,92 @@ func cascade(scene) -> void:
 	for j in 26:
 		var a := j*TAU/26
 		var p := Vector3(sin(a)*15,0,cos(a)*15)
-		if absf(p.x)>3:
-			_add("crag","cliff",p,Vector3(3.8,rng.randf_range(1,3),3))
-			_hit(p,Vector3(2.5,1.6,2))
+		if absf(p.x)>3 and j%3!=1:
+			var scale_rock := rng.randf_range(0.42,1.13)
+			_add("crag","cliff",p,Vector3(3.8,rng.randf_range(1,3),3)*scale_rock,Vector3(0,j,0))
+			_hit(p,Vector3(2.5,1.6,2)*scale_rock)
+	_basin_edges()
 	_flush(root)
 	pieces.clear()
+
+# Local +Z faces the approach. Carry the arch into a broken curtain wall.
+func _gatehouse() -> void:
+	var old := frame
+	for side in [-1,1]:
+		var h := 13.4 if side<0 else 9.6
+		var p := Vector3(9.2*side,0,0)
+		_add("column","masonry",p+Vector3.UP*(h*0.5-0.8),Vector3(7.4,h+1.6,7.4))
+		_hit(p+Vector3.UP*(h*0.5),Vector3(6.6,h,6.6))
+		for y in [1.1,h-1.05,h-0.18]:
+			_add("column","masonry",p+Vector3.UP*y,Vector3(7.94,0.44,7.94))
+		for i in 10:
+			var a := i*TAU/10
+			frame = old*Transform3D(Basis(Vector3.UP,a),p)
+			if side<0 or i%3!=0:
+				_block("masonry",Vector3(0,h+0.56,3.3),Vector3(1.31,1.17,0.91))
+			if i%2==0:
+				_box("beam",Vector3(0,h-3,3.72),Vector3(0.48,1.77,0.18))
+				_box("lamp",Vector3(0,h-3,3.83),Vector3(0.17,1.41,0.07))
+				_box("masonry",Vector3(0,h-3.99,3.76),Vector3(0.99,0.23,0.44))
+		frame = old
+		_block("masonry",Vector3(side*15.5,2.3,0),Vector3(7.8,7.1,2))
+		for i in 6:
+			_box("masonry",Vector3(side*(12.4+i*1.29),6.0,0),Vector3(1.21,1+sin(i*1.4),1.94))
+		# Tapered spandrels follow each side of the opening.
+		for i in 10:
+			var x := 0.31+0.62*i
+			var bottom := 3.98+sqrt(maxf(0,4.23*4.23-x*x))
+			_box("masonry",Vector3(side*x,(bottom+10.3)*0.5,0),Vector3(0.63,10.3-bottom,1.8))
+		for j in 5:
+			_box("masonry",Vector3(side*(0.65+j*1.28),10.79,0),Vector3(0.82,1,1.68))
+		_box("masonry",Vector3(side*4.9,3.97,0),Vector3(2.46,0.48,2.58))
+	_box("masonry",Vector3(0,10.16,0),Vector3(13,0.32,2.32))
+	_box("masonry",Vector3(0,9.04,0),Vector3(1.3,2.42,2.52))
+
+func _verge(scene,x0: float,scatter: RandomNumberGenerator) -> void:
+	var old := frame
+	for i in 440:
+		var x := x0+scatter.randf_range(-65,65)
+		var side := -1 if i%2==0 else 1
+		var d := scatter.randf_range(2.62,13.8)
+		var z := MAP.pass_z(x)+side*d
+		var p := Vector3(x,scene.ground_height(x,z),z)
+		frame = Transform3D(Basis(Vector3.UP,scatter.randf()*TAU),p-root.position)
+		var size := scatter.randf_range(0.38,1.36)
+		if i%5==0:
+			_add("crag","cliff",Vector3(0,-0.09,0),Vector3(1.8,0.95,1.1)*size)
+		elif realm!=4:
+			_add("fern","fern",Vector3(0,-0.045,0),Vector3.ONE*size)
+		if d>8 and i%7==0:
+			var h := scatter.randf_range(7.5,15)
+			_add("bole","bark",Vector3.UP*h*0.34,Vector3(0.82,h*0.91,0.82))
+			_hit(Vector3.UP*h*0.34,Vector3(0.74,h*0.89,0.74))
+			_add("spray","leaves",Vector3.UP*h*0.81,Vector3(8,7.5,8))
+	frame = old
+
+func _basin_edges() -> void:
+	# Talus, grassy shelves, scattered trees and banks of flowering ferns.
+	var scatter := RandomNumberGenerator.new()
+	scatter.seed = 4210
+	for i in 172:
+		var a := scatter.randf_range(-1.46,1.46)
+		var r := scatter.randf_range(15.7,24.6)
+		var p := Vector3(sin(a)*r,0,cos(a)*r)
+		if absf(p.x)>2.2:
+			_add("fern","fern",p-Vector3.UP*0.025,Vector3.ONE*scatter.randf_range(0.55,1.62),Vector3(0,a,0))
+	for side in [-1,1]:
+		# Leave room where the western shoulder meets the switchback.
+		for j in range(7 if side<0 else 10):
+			var p := Vector3(side*(21+sin(j)*2.1),0,-8+j*3.4)
+			var h := 2.0+(10-j)*1.3
+			_add("crag","cliff",p,Vector3(14,h,9),Vector3(0,0,side*0.28))
+			_hit(p,Vector3(9,h*0.81,4.2))
+			var ht := scatter.randf_range(5,11)
+			_add("bole","bark",p+Vector3.UP*(h*0.34+ht*0.32),Vector3(0.66,ht,0.66))
+			_add("spray","fir",p+Vector3.UP*(h*0.34+ht*0.58),Vector3(5.5,ht,5.5),Vector3(0,j,0))
+		for j in 4:
+			var p := Vector3(side*(5+j*3),0,19.5+sin(j)*2.2)
+			var ht := 7.5+j
+			_add("bole","bark",p+Vector3.UP*ht*0.36,Vector3(0.67,ht*0.84,0.67))
+			_hit(p+Vector3.UP*ht*0.36,Vector3(0.62,ht*0.84,0.62))
+			_add("spray","leaves",p+Vector3.UP*ht*0.74,Vector3(8,6.2,8),Vector3(0,j,0))

@@ -83,11 +83,14 @@ func _apply_surface(mat: ShaderMaterial, group: StringName) -> void:
 func registered_material_count() -> int:
 	return _materials.size()
 
+func _realm_slot(title: String) -> int:
+	return maxi(0,["Verdant","Umbral","Somnari","Celestial","Silent","Abyssal"].find(title))
+
 func set_climate(hour: float, day: float, wet: float, flash: float) -> void:
 	var look := active_look
 	var env := _world.environment
 	var overcast := Color("67778a")
-	var night := Color("131930")
+	var night := Color(["253256","24463e","49306b","30477b","344867","142b40"][_realm_slot(look.title)])
 	var noon := smoothstep(0.26,1.0,sin((hour-6)*PI/12))
 	var horizon := look.horizon.lerp(look.zenith,0.48*noon).lerp(overcast,wet*0.84)
 	_sky_material.set_shader_parameter("horizon",night.lerp(horizon,day).lightened(flash))
@@ -99,7 +102,7 @@ func set_climate(hour: float, day: float, wet: float, flash: float) -> void:
 	_sky_material.set_shader_parameter("sun_direction",_sun.global_transform.basis.z.normalized())
 	_sun.light_energy = look.key_energy*day*(1-0.86*wet)
 	_sun.light_color = look.key_color.lerp(Color.WHITE,noon*0.55)
-	env.ambient_light_color = Color("7186bc").lerp(look.ambient_color,day)
-	env.ambient_light_energy = lerpf(0.32,look.ambient_energy,day)+flash
-	env.fog_light_color = night.lerp(look.fog_color.lerp(overcast,wet),day).lightened(flash)
-	env.fog_density = look.fog_density*(1+wet*1.3)
+	env.ambient_light_color = Color("879bd4").lerp(look.ambient_color,day)
+	env.ambient_light_energy = lerpf(0.46,look.ambient_energy,day)+flash
+	env.fog_light_color = night.lerp(look.fog_color.lerp(overcast,wet).lerp(horizon,0.37*noon),day).lightened(flash)
+	env.fog_density = look.fog_density*(1+wet*1.3+0.35*(1-day))

@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 
-uniform sampler2D paint : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform vec4 realm_tint : source_color = vec4(1.0);
 uniform bool meadow = false;
@@ -29,12 +29,14 @@ void fragment() {
     if (meadow) {
         float grain = texture(paint, UV * 54.0).g;
         float mottling = texture(paint, UV * 4.0).g;
+        float patches = texture(paint,UV*1.8+vec2(0.18,0.4)).r;
         float edge = abs(UV2.x) + (grain-0.35)*0.78 + 0.22*sin(UV.y*114.) + (mottling-0.35)*1.4;
         float track = 1.0 - smoothstep(0.94, 1.96, edge);
         float rut = 1.0-smoothstep(0.06,0.31,abs(abs(UV2.x)-0.83));
-        col *= 0.82 + 0.46*mottling;
+        col *= 0.75 + 1.12*mottling;
+        col = mix(col,vec3(0.21,0.15,0.078)*(0.68+grain),smoothstep(0.12,0.26,patches)*0.56);
         col = mix(col, vec3(0.29,0.24,0.19)*(0.65+grain), smoothstep(35.,68.,UV2.y));
-        col = mix(col, vec3(0.36,0.295,0.215)*(0.62+grain-0.12*rut), track*0.86);
+        col = mix(col, vec3(0.31,0.226,0.14)*(0.52+1.56*grain+0.46*mottling-0.18*rut), track*0.86);
     }
     col *= mix(vec3(1.0), realm_tint.rgb, realm_mix);
     if (color_steps >= 2.0) {

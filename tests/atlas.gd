@@ -8,7 +8,7 @@ func _run() -> void:
 	root.add_child(demo)
 	demo.set_process(false)
 	demo.player.set_physics_process(false)
-	for i in 5:
+	for i in 7:
 		var key := InputEventKey.new()
 		key.pressed = true
 		key.keycode = KEY_TAB
@@ -16,14 +16,14 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		assert(demo.atlas.visible)
-		if demo.atlas.hits.size()==5:
+		if demo.atlas.hits.size()==7:
 			var click := InputEventMouseButton.new()
 			click.button_index = MOUSE_BUTTON_LEFT
 			click.pressed = true
 			click.position = demo.atlas.hits[i].get_center()
 			demo.atlas._gui_input(click)
 			assert(not demo.atlas.visible)
-			if i<4:
+			if i<6:
 				assert(demo.town.site==i)
 			else:
 				assert(demo.town==null)

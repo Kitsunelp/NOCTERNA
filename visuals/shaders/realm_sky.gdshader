@@ -62,5 +62,8 @@ void sky() {
     float peak = 0.065+0.033*sin(9.*bearing)+0.021*sin(21.*bearing)+0.013*sin(53.*bearing);
     float ridge = (1.-smoothstep(peak,peak+0.003,h))*smoothstep(-0.04,0.03,h);
     color = mix(color,mix(zenith.rgb,horizon.rgb,0.42),ridge*0.62);
+    float crags = 0.022+0.018*sin(13.*bearing)+0.01*sin(39.*bearing)+0.004*sin(91.*bearing);
+    float foothills = (1.-smoothstep(crags,crags+0.002,h))*smoothstep(-0.07,0.01,h);
+    color = mix(color,mix(nadir.rgb,zenith.rgb,0.68)*0.58,foothills*0.72);
     COLOR = mix(color,horizon.rgb*0.72,storm*0.72);
 }

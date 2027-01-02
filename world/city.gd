@@ -13,10 +13,10 @@ func construct(scene, index: int) -> void:
 	site = index
 	realm = scene.realm_index
 	rng.seed = 6731+index*401+realm*71
-	root.name = MAP.TITLES[realm][index] if index<4 else "Crossroads"
+	root.name = MAP.TITLES[realm][index] if index<6 else "Crossroads"
 	scene.landscape.add_child(root)
-	root.position = MAP.position_of(index) if index<4 else Vector3(0,0,80)
-	root.rotation.y = MAP.YAW[index] if index<4 else 0.0
+	root.position = MAP.position_of(index) if index<6 else Vector3(0,0,80)
+	root.rotation.y = MAP.YAW[index] if index<6 else 0.0
 	root.add_child(body)
 	if realm == 0:
 		var m: Dictionary = scene._materials
@@ -31,14 +31,19 @@ func construct(scene, index: int) -> void:
 			m.emission_enabled = true
 			m.emission = Color("14404d")
 		paint[entry[0]] = m
+	paint["masonry"] = scene._materials.ashlar.duplicate()
+	if realm:
+		paint.masonry.set_shader_parameter("limestone",paint.wall.albedo_color.lerp(Color.WHITE,0.52))
 	match index:
 		0: _capital()
 		1: _market()
 		2: _farms()
 		3: _canals()
-		4: _crossing()
+		4: _observatory()
+		5: _theatre()
+		6: _crossing()
 	frame = Transform3D.IDENTITY
-	if index<4:
+	if index<6:
 		_sign(Vector3(-5,2,MAP.GATE[index]-6),MAP.TITLES[realm][index])
 	_flush(root)
 	pieces.clear()
@@ -73,7 +78,7 @@ func _sign(p: Vector3,title: String) -> void:
 	label.transform = frame*Transform3D(Basis.IDENTITY,p+Vector3.BACK*0.115)
 
 func _pave(x: float,z: float,w: float,d: float,y := 0.022) -> void:
-	_box("trim",Vector3(x,y-0.04,z),Vector3(w,0.08,d))
+	_box("masonry",Vector3(x,y-0.04,z),Vector3(w,0.08,d))
 
 func _lamp(p: Vector3) -> void:
 	street_lamps += 1
@@ -180,7 +185,7 @@ func _house_at(x: float,z: float,yaw: float,levels: int,open: bool) -> void:
 	frame = old
 
 func _spire(p: Vector3,h: float,r: float) -> void:
-	_add("column","wall",p+Vector3.UP*h/2,Vector3(r*2,h,r*2))
+	_add("column","masonry",p+Vector3.UP*h/2,Vector3(r*2,h,r*2))
 	_hit(p+Vector3.UP*h/2,Vector3(r*1.79,h,r*1.79))
 	for y in [0.48,h*0.63,h-0.42]:
 		_add("column","beam",p+Vector3.UP*y,Vector3(r*2.15,0.48,r*2.15))
@@ -221,12 +226,12 @@ func _capital() -> void:
 	for k in 4:
 		frame.basis = Basis(Vector3.UP,k*PI/2)
 		for s in [-1,1]:
-			_block("trim",Vector3(43*s,2.63,80),Vector3(74,5.26,1.9))
+			_block("masonry",Vector3(43*s,2.63,80),Vector3(74,5.26,1.9))
 			_spire(Vector3(s*7,0,80),11,2.65)
 			for j in 23:
 				_box("trim",Vector3(s*(10+j*3.02),5.85,80),Vector3(1.36,1.42,2))
 		_spire(Vector3(80,0,80),14,3.4)
-		_block("wall",Vector3(0,8.26,80),Vector3(12,3,3.6))
+		_block("masonry",Vector3(0,8.26,80),Vector3(12,3,3.6))
 		_add("gable","roof",Vector3(0,11,80),Vector3(13,3,4.3))
 		_add("orb","lamp",Vector3(0,8.35,81.9),Vector3(1.66,1.66,0.18))
 		_pave(0,43,10,92)
@@ -471,3 +476,178 @@ func relics(scene) -> void:
 			_add("cone","lamp",Vector3(0,1.62,0),Vector3(1.5,0.94,1.5),Vector3(PI,0,0))
 		_flush(site_root)
 		pieces.clear()
+
+func _arch(z: float) -> void:
+	for s in [-1,1]:
+		_block("masonry",Vector3(s*5,2,z),Vector3(2,4,2.2))
+		_block("masonry",Vector3(s*9,3,z),Vector3(6,6,1.6))
+		_lamp(Vector3(s*4.7,0,z+1.5))
+		for j in 4:
+			_box("masonry",Vector3(s*(6.5+j*1.6),6.5,z),Vector3(0.9,1,1.6))
+	for j in 17:
+		var a := PI*(j+0.5)/17
+		_box("masonry",Vector3(5*cos(a),4+5*sin(a),z),Vector3(2.05,1.1,2.2),a)
+
+func _observatory() -> void:
+	_arch(79)
+	_pave(0,35,7,103)
+	for s in [-1,1]:
+		_spire(Vector3(s*14,0,79),13,3.1)
+		_spire(Vector3(s*17,0,-26),18,4)
+		_spire(Vector3(s*42,0,-62),23,4.6)
+		for row in 3:
+			var x: float = s*(24+row*19)
+			_pave(x-s*7,4,5,130,0.035)
+			for j in 10:
+				var z := 63.0-j*13+rng.randf_range(-1,1)
+				if j==4 or (row==0 and j>=6):
+					continue
+				_house_at(x+rng.randf_range(-1,1),z,-s*PI/2,1+(j+row)%3,j%3==1)
+		for j in 6:
+			_lamp(Vector3(s*4,0,6+11*j))
+		for j in 3:
+			_stall(s*10,25+j*14,-s*PI/2,j)
+	_pave(0,11,143,6,0.05)
+	# Two tilted brass circles encase a luminous star over the rotunda.
+	_add("column","masonry",Vector3(0,7,-33),Vector3(22,14,22))
+	_hit(Vector3(0,7,-33),Vector3(20,14,20))
+	_add("orb","roof",Vector3(0,14,-33),Vector3(23,17,23))
+	for i in 16:
+		var angle := TAU*i/16
+		var p := Vector3(sin(angle)*11,7,-33+cos(angle)*11)
+		_add("column","trim",p,Vector3(1.2,14,1.2))
+		_hit(p,Vector3(1,14,1))
+	_add("orb","lamp",Vector3(0,30,-33),Vector3.ONE*6)
+	for tilt in [-0.66,0.66]:
+		frame = Transform3D(Basis(Vector3.UP,tilt),Vector3(0,30,-33))
+		for j in 40:
+			var a := TAU*j/40
+			_box("ochre",Vector3(10*cos(a),10*sin(a),0),Vector3(0.52,1.63,0.58),a)
+			if j%5==0:
+				_add("orb","lamp",Vector3(10*cos(a),10*sin(a),0),Vector3.ONE)
+
+func _theatre() -> void:
+	_arch(81)
+	_pave(0,42,7,90)
+	for side in [-1,1]:
+		for i in 5:
+			_lamp(Vector3(side*4,0,29+i*10))
+		for i in 4:
+			_stall(side*10,34+11*i,-side*PI/2,i)
+		_spire(Vector3(side*17,0,-16),16,3)
+		_spire(Vector3(side*20,0,70),12,3)
+	# Open central aisle and two radial alleys break the semicircle.
+	for j in range(-10,11):
+		if j in [-7,0,7]:
+			continue
+		var a := j*PI/20
+		frame = Transform3D(Basis(Vector3.UP,a),Vector3.ZERO)
+		for tier in 7:
+			var r := 12.0+1.65*tier
+			var h := 0.42*(tier+1)
+			_block("masonry",Vector3(0,h/2,r),Vector3(r*0.155,h,1.6))
+			_box("beam",Vector3(0,h,r),Vector3(r*0.15,0.13,0.76))
+	frame = Transform3D.IDENTITY
+	_block("beam",Vector3(0,0.35,-10),Vector3(24,0.7,12))
+	_block("masonry",Vector3(0,5,-16),Vector3(25,10,1))
+	for j in range(-3,4):
+		_add("column","trim",Vector3(j*3.7,5,-15),Vector3(0.8,10,0.8))
+		_box("berry" if j%2 else "teal",Vector3(j*3.7,7,-14.5),Vector3(2.3,5,0.14))
+		_add("orb","lamp",Vector3(j*3.7,7,-14.3),Vector3(1,1,0.28))
+	_add("gable","roof",Vector3(0,12,-15),Vector3(28,4,5))
+	for ring in 2:
+		var radius := 44.0+ring*20
+		var count := 22+ring*8
+		for j in range(2,count-1):
+			var a := TAU*j/count
+			var r := radius+rng.randf_range(-2,2)
+			_house_at(r*sin(a),r*cos(a),a+PI,1+(j+ring)%3,j%4==0)
+
+# One grove per pass. Work in local coordinates so distant groves cull as a unit.
+func passes(scene) -> void:
+	paint["bark"] = scene._materials.bark
+	var leaves := ShaderMaterial.new()
+	leaves.shader = preload("res://visuals/shaders/grove.gdshader")
+	leaves.set_shader_parameter("grain",scene._materials.grass.get_shader_parameter("paint"))
+	leaves.set_shader_parameter("tint",Color(["a3a155","6a5941","e88bb2","f1d181","cbd9e4","44a693"][realm]))
+	paint["leaves"] = leaves
+	for side in [-1,1]:
+		root = Node3D.new()
+		scene.landscape.add_child(root)
+		var x0: float = 360.0*side
+		root.position = Vector3(x0,scene.ground_height(x0,MAP.pass_z(x0)),MAP.pass_z(x0))
+		body = StaticBody3D.new()
+		root.add_child(body)
+		var slope := (MAP.pass_z(x0+1)-MAP.pass_z(x0-1))*0.5
+		frame = Transform3D(Basis(Vector3.UP,-PI/2-atan(slope)),Vector3.ZERO)
+		_arch(0)
+		for j in range(-16,17):
+			if abs(j)<2:
+				continue
+			var x: float = x0+j*4.0
+			var z := MAP.pass_z(x)
+			var yaw := -PI/2-atan((MAP.pass_z(x+1)-MAP.pass_z(x-1))*0.5)
+			for edge in [-1,1]:
+				var d: float = edge*rng.randf_range(5.4,8.5)
+				var p := Vector3(x,scene.ground_height(x,z+d),z+d)
+				frame = Transform3D(Basis(Vector3.UP,yaw),p-root.position)
+				var h := rng.randf_range(7,13)
+				_add("column","bark",Vector3(0,h*0.34,0),Vector3(0.94,h*0.9,0.94))
+				_hit(Vector3(0,h*0.34,0),Vector3(0.85,h*0.85,0.85))
+				for k in 4:
+					var a := k*1.57+j*0.63
+					var fork := Vector3(sin(a),0,cos(a))
+					var start := Vector3.UP*h*(0.4+k*0.08)
+					var tip := start+fork*rng.randf_range(2,4)+Vector3.UP*h*0.3
+					_limb(start,tip,0.34)
+					for b in [-1,1]:
+						var twig := tip+fork.rotated(Vector3.UP,b*0.74)*1.5+Vector3.UP*1.6
+						_limb(tip,twig,0.14)
+					if realm!=1 or j%4==0:
+						_add("orb","leaves",tip,Vector3(5,3.3,5))
+				if j%3!=0:
+					frame.origin = Vector3(x,scene.ground_height(x,z+edge*3.5),z+edge*3.5)-root.position
+					_block("masonry",Vector3(0,0.12,0),Vector3(0.53,1.13,4.15))
+		_flush(root)
+		pieces.clear()
+
+func _limb(a: Vector3,b: Vector3,width: float) -> void:
+	var axis := Quaternion(Vector3.UP,(b-a).normalized())
+	_add("column","bark",(a+b)*0.5,Vector3(width,a.distance_to(b),width),axis.get_euler())
+
+func cascade(scene) -> void:
+	var pool := MAP.basin()
+	root = Node3D.new()
+	root.name = "Veilwater"
+	scene.landscape.add_child(root)
+	root.position = Vector3(pool.x,11,pool.y)
+	body = StaticBody3D.new()
+	root.add_child(body)
+	frame = Transform3D.IDENTITY
+	var fall := ShaderMaterial.new()
+	fall.shader = preload("res://world/falls.gdshader")
+	fall.set_shader_parameter("noise_map",scene._materials.grass.get_shader_parameter("paint"))
+	paint["fall"] = fall
+	paint["pool"] = fall.duplicate()
+	paint.pool.set_shader_parameter("pool",true)
+	paint["cliff"] = scene._materials.mountain
+	_add("column","pool",Vector3(0,-0.23,0),Vector3(29,0.12,29))
+	for j in range(-8,9):
+		var x := j*3.0
+		var z := -14.0+0.023*x*x
+		var h := 20+5*cos(j*0.83)+rng.randf_range(0,4)
+		_add("column","cliff",Vector3(x,h*0.5-3,z),Vector3(6,h+6,6))
+		_hit(Vector3(x,h*0.5-3,z),Vector3(3.4,h+6,5.3))
+		if abs(j)<2 or j==-4:
+			_box("fall",Vector3(x,h*0.5-0.1,z+3.15),Vector3(2.9,h+0.5,0.8))
+			_add("orb","fall",Vector3(x,0,z+3.4),Vector3(4.2,1.2,3.1))
+		else:
+			_add("orb","canopy",Vector3(x,h,z),Vector3(6,2,6))
+	for j in 26:
+		var a := j*TAU/26
+		var p := Vector3(sin(a)*15,0,cos(a)*15)
+		if absf(p.x)>3:
+			_add("orb","cliff",p,Vector3(3.8,rng.randf_range(1,3),3))
+			_hit(p,Vector3(2.5,1.6,2))
+	_flush(root)
+	pieces.clear()

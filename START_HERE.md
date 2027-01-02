@@ -1,4 +1,4 @@
-# NOCTERNA — The Great Roads • v0.5.2
+# NOCTERNA — The High Passes • v0.6.0
 
 A small, original Godot visual experiment for the first-person fantasy RPG concept:
 early-2000s-inspired geometry, textured surfaces and distinct realm atmospheres,
@@ -6,13 +6,36 @@ rendered without intentionally reducing the 3D resolution.
 
 ## Run the demo
 
-1. Switch to the world-v0.5.2 branch in GitHub Desktop or extract its ZIP.
+1. Switch to the high-passes-v0.6.0 branch in GitHub Desktop or extract its ZIP.
 2. Open Godot 4.8 (the version used to test this prototype).
 3. In the Project Manager, click **Import**, select the extracted
    `project.godot`, and open the project.
 4. Press F6 only if the lookdev scene is open, or press **F5** from anywhere to run.
 
 No plugins, external accounts, assets or network access are required.
+
+## The High Passes
+
+Take the east gate of the capital or the west lane between the southern fields.
+Each road climbs through an old gate and a grove of branching trees.
+Press **U** for the observatory entrance or **O** for the theatre gate.
+
+| Realm | U • Observatory | O • Amphitheatre |
+| --- | --- | --- |
+| Verdant | Starfall Heights | Copperstage |
+| Umbral | The Night Lens | Ashen Chorus |
+| Somnari | Kite Summit | The Plum Bowl |
+| Celestial | Zenith | Auric Steps |
+| Silent | Polaris | Snowdrift |
+| Abyssal | The Pupil | Echo Maw |
+
+In Verdant, press **B** for Veilwater falls beside the northeast pass.
+Try **7** and advance time with **T** until midnight for violet river reflections.
+The new stone uses world coordinates so mortar courses keep their scale on
+long walls and short arches. Generated 128 px ground, stone and bark maps,
+layered silhouettes and coloured night fog keep the low-poly look at full resolution.
+The bottom of the pool is walkable. The observatory and theatre are landmarks.
+The limits remain 2 km across in each realm.
 
 ## The Great Roads
 
@@ -41,7 +64,7 @@ Gold awnings and two lamps mark walk-in ground floors at the new sites.
 The other doors are closed. These buildings and stalls are scenery with collision
 and shelter. They do not yet have NPCs, commerce, or quests.
 
-Each 2 × 2 km realm gains 270 buildings across five districts. The four regional
+Each 2 × 2 km realm gains 362 buildings across seven districts. The six regional
 plans and crossroads repeat across realms, with realm-specific building styles,
 names, colours, heights and capital monuments. The outer hills remain wilderness.
 
@@ -51,6 +74,8 @@ names, colours, heights and capital monuments. The outer hills remain wilderness
 | Eastern market | 60 | 15 |
 | Southern farms | 34 | 12 |
 | Western canals | 64 | 16 |
+| Observatory | 46 | 10 |
+| Amphitheatre | 46 | 12 |
 | Crossroads | 20 | 8 |
 
 ### Controls
@@ -91,7 +116,7 @@ and a possible brief hitch as a new town appears.
 
 ## Visual direction
 
-Each key loads its own landscape and settlement. Terrain extends 2 km across, with four regional towns beyond each starter village. The 28 original non-Verdant homes have furnished ground floors. The landmarks are scenery.
+Each key loads its own landscape and settlement. Terrain extends 2 km across, with six regional towns beyond each starter village. The 28 original non-Verdant homes have furnished ground floors. The landmarks are scenery.
 
 - **2 Belfry Row** — paired Gothic spires, pointed windows and reading rooms.
 - **3 Lantern Reach** — layered eaves, lanterns, gates and a pagoda.
@@ -112,7 +137,7 @@ Keys 7–9 only work in Verdant. Weather and time carry across worlds. Terrain r
 
 The default is Godot's GL Compatibility renderer for a modest hardware target.
 The scene is rendered at the window's normal 3D resolution, not 240p/480p
-upscaling. Textures are deliberately small and nearest-filtered with mipmaps.
+upscaling. Textures are deliberately small with mipmaps. Soft filtering on landscape materials keeps distant texture detail stable.
 Fullscreen on a 4K display lets you try native 4K; no 4K performance claim is
 made. The shader artifacts are optional aesthetic treatments, not hardware
 emulation. Texture painting, model creation, and lighting iteration remain

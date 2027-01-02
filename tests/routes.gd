@@ -17,6 +17,9 @@ func _run() -> void:
 			lines.append(Vector2(w.road(z),z))
 		for x in range(-405,406):
 			lines.append(Vector2(x,demo.MAP.crossroad(x)))
+		for side in [-1,1]:
+			for a in range(4,637):
+				lines.append(Vector2(side*a,demo.MAP.pass_z(side*a)))
 		for p in lines:
 			var tile := Vector2i(floori((p.x+40)/80),floori((p.y+40)/80))
 			if not w.tiles.has(tile):

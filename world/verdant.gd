@@ -39,7 +39,11 @@ func _route(z: float) -> float:
 	return lerpf(near,far,smoothstep(35,165,absf(z))) * smoothstep(14,90,absf(z+110))
 
 func height_at(x: float,z: float) -> float:
-	return ATLAS.grade(x,z,_natural_height(x,z))
+	var y := ATLAS.grade(x,z,_natural_height(x,z))
+	if x>400 and x<480 and z<-450:
+		var d := ATLAS.basin().distance_to(Vector2(x,z))
+		return lerpf(11.0-0.92*(1-smoothstep(12,16,d)),y,smoothstep(25,33,d))
+	return y
 
 func _natural_height(x: float, z: float) -> float:
 	var d := absf(z-river(x))
@@ -155,6 +159,8 @@ func _prepare(id: Vector2i,result: Dictionary) -> void:
 			var path_distance := absf(x-mid)
 			if absf(x)<566 and z > 52 and z < 108:
 				path_distance = minf(path_distance,absf(z-ATLAS.crossroad(x)))
+			if absf(x)<=720 and absf(absf(z)-480)<60:
+				path_distance = minf(path_distance,absf(z-ATLAS.pass_z(x)))
 			st.set_uv2(Vector2(path_distance,heights[p]))
 			samples.append(heights[p]/STEP)
 			st.add_vertex(Vector3(x,heights[p],z))
@@ -214,7 +220,7 @@ func _scatter(id: Vector2i, start: Vector2i, hits: Array) -> Dictionary:
 	for i in trees+1750:
 		var x := start.x+rng.randf()*SIZE
 		var z := start.y+rng.randf()*SIZE
-		if ATLAS.clear_plot(x,z):
+		if ATLAS.clear_plot(x,z) or (x>400 and x<480 and z<-450 and ATLAS.basin().distance_to(Vector2(x,z))<26):
 			continue
 		var big := i < trees+40
 		if absf(x-road(z)) < (4.0 if big else 2.1):
@@ -240,12 +246,12 @@ func _scatter(id: Vector2i, start: Vector2i, hits: Array) -> Dictionary:
 		var base := Vector3(x,height_at(x,z),z)
 		var s := rng.randf_range(0.65,1.35)
 		if i < trees:
-			var h := s*6
+			var h := s*(7.4+sin(x)*1.45)
 			_put(batches.trunk,base+Vector3.UP*h*0.28,Vector3(0.65,h*0.75,0.65))
 			hits.append([base+Vector3.UP*h*0.3,0.29,h*0.85])
 			if rng.randf() < (0.78 if forest else 0.4):
-				_put(batches.pine,base+Vector3.UP*h*0.6,Vector3(4.6,4.4,4.6)*s)
-				_put(batches.pine_tip,base+Vector3.UP*h*0.87,Vector3(3.25,3.6,3.25)*s)
+				_put(batches.pine,base+Vector3.UP*h*0.6,Vector3(5.25*s,h*0.86,5.25*s))
+				_put(batches.pine_tip,base+Vector3.UP*h*0.87,Vector3(3.25*s,h*0.64,3.25*s))
 			else:
 				_put(batches.oak,base+Vector3.UP*h*0.68,Vector3(4.7,3.3,4.6)*s)
 				_put(batches.crown,base+Vector3(sin(x),h*0.86,cos(z)),Vector3(3.5,2.8,3.3)*s)
@@ -284,14 +290,14 @@ func _put(batch: Array, point: Vector3, size: Vector3) -> void:
 func _fir_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for tier in 2:
+	for tier in 4:
 		for i in 12:
-			var tip := Vector3(0.04,0.33+0.17*tier,-0.03)
+			var tip := Vector3(0.04,0.13+0.125*tier,-0.03)
 			for j in [i,i+1,-1]:
 				var a := float(i if j == -1 else j)*TAU/12.0+tier*0.35
 				st.set_normal(Vector3(cos(a),0.52,sin(a)).normalized())
 				st.set_uv(Vector2(float(j if j>=0 else i)/12,0 if j<0 else 1))
-				var radius := (0.5 if j%2 == 0 else 0.33)*(1.0-tier*0.27)
-				var y: float = -0.50+0.32*tier+0.15*(j%2)
+				var radius := (0.5 if j%2 == 0 else 0.25)*(1.0-tier*0.21)
+				var y: float = -0.50+0.205*tier+0.15*(j%2)+0.07*sin(3*a)
 				st.add_vertex(tip if j<0 else Vector3(cos(a)*radius,y,sin(a)*radius))
 	return st.commit()

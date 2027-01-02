@@ -39,11 +39,11 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		demo.atlas.toggle()
-		for i in 4:
+		for i in 6:
 			var start := Time.get_ticks_msec()
 			var key := InputEventKey.new()
 			key.pressed = true
-			key.keycode = [KEY_I,KEY_L,KEY_K,KEY_J][i]
+			key.keycode = [KEY_I,KEY_L,KEY_K,KEY_J,KEY_U,KEY_O][i]
 			demo._unhandled_input(key)
 			var district = demo.town
 			print(realm," ",district.root.name," ",district.houses," houses, ",district.doors.size()," open, build ",Time.get_ticks_msec()-start," ms")

@@ -27,6 +27,7 @@ var climate := preload("res://world/climate.gd").new()
 var player = preload("res://player/player.tscn").instantiate()
 var layer := CanvasLayer.new()
 var fps := Label.new()
+var river_surface: ShaderMaterial
 var _windmill: Node3D
 
 func _ready() -> void:
@@ -79,7 +80,13 @@ func _texture(a: Color, b: Color, kind: String) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 func _make_materials() -> void:
-	_materials.grass = renderer.surface(_texture(Color("#51653e"), Color("#a8b578"), "grass"), Color.WHITE, &"terrain", Vector2(24,24))
+	var pigment = preload("res://visuals/pigment.gd")
+	var ashlar := ShaderMaterial.new()
+	ashlar.shader = preload("res://visuals/shaders/ashlar.gdshader")
+	ashlar.set_shader_parameter("blocks",pigment.make("stone"))
+	_materials.ashlar = ashlar
+	_materials.bark = renderer.surface(pigment.make("bark"),Color.WHITE,&"architecture",Vector2(1,2))
+	_materials.grass = renderer.surface(pigment.make("ground"), Color.WHITE, &"terrain", Vector2(24,24))
 	_materials.grass.set_shader_parameter("meadow", true)
 	_materials.wood = renderer.surface(_texture(Color("#35271f"), Color("#8b6847"), "wood"), Color.WHITE)
 	_materials.wall = renderer.surface(_texture(Color("#897762"), Color("#c6ac89"), "plaster"), Color.WHITE)
@@ -307,7 +314,7 @@ func _make_hud() -> void:
 	info.modulate = Color("#a9b5bf")
 	box.add_child(info)
 	var route_hint := Label.new()
-	route_hint.text = "Tab   Road atlas   •   I / J / K / L   Towns"
+	route_hint.text = "Tab   Road atlas   •   I J K L U O   Towns"
 	route_hint.add_theme_font_size_override("font_size",13)
 	route_hint.modulate = Color("edc483")
 	box.add_child(route_hint)
@@ -355,7 +362,7 @@ func _swap_world() -> void:
 		_make_village()
 		_make_landscape()
 		_make_gate()
-		info.text = "7 Bridge   8 Watchtower   9 Ruins   R Home"
+		info.text = "7 Bridge   8 Tower   9 Ruins   B Falls   R Home"
 	else:
 		terrain = preload("res://world/realm_land.gd").new()
 		add_child(terrain)
@@ -366,8 +373,11 @@ func _swap_world() -> void:
 			_solid(Vector3(0,0,side*1000),Vector3(2002,300,1))
 		info.text = SETTLEMENTS.NAMES[realm_index]+"    •    R Arrival"
 	var crossing := preload("res://world/city.gd").new()
-	crossing.construct(self,4)
+	crossing.construct(self,6)
 	crossing.relics(self)
+	crossing.passes(self)
+	if realm_index==0:
+		crossing.cascade(self)
 	climate.crossing.clear()
 	for door in crossing.doors:
 		climate.crossing.append(door.affine_inverse())
@@ -386,11 +396,11 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		var hotkey := [KEY_I,KEY_L,KEY_K,KEY_J,KEY_R].find(event.keycode)
+		var hotkey := [KEY_I,KEY_L,KEY_K,KEY_J,KEY_U,KEY_O,KEY_R].find(event.keycode)
 		if hotkey>=0:
 			if atlas.visible:
 				atlas.toggle()
-			if hotkey==4:
+			if hotkey==6:
 				_reset_player()
 			else:
 				visit(hotkey)
@@ -421,6 +431,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			else:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		elif event.keycode == KEY_B and realm_index==0:
+			var p := MAP.basin()
+			var dest := Vector3(p.x,11.3,p.y+21)
+			_update_town(dest)
+			terrain.update_center(dest)
+			player.reset_at(dest)
+			player.rotation.y = 0
 		elif event.keycode == KEY_7 and realm_index == 0:
 			_travel(-91)
 		elif event.keycode == KEY_8 and realm_index == 0:
@@ -435,6 +452,8 @@ func _process(delta: float) -> void:
 	_update_town(player.position)
 	terrain.stream_async(player.position)
 	climate.tick(delta,player.position,renderer)
+	if realm_index==0 and river_surface:
+		river_surface.set_shader_parameter("night",1.0-smoothstep(-0.18,0.24,sin((climate.hour-6)*PI/12)))
 	if _windmill:
 		_windmill.rotate_z(delta*0.22)
 
@@ -484,7 +503,7 @@ func _travel(z: float) -> void:
 func _setup_world() -> void:
 	for key in ["oak","pine","bush"]:
 		_materials[key] = _materials.leaf
-	_materials.trunk = _materials.wood
+	_materials.trunk = _materials.bark
 	_materials.rock = _materials.stone
 	_materials.crown = _materials.leaf_light
 	_materials.pine_tip = _materials.leaf_light
@@ -504,6 +523,7 @@ func _setup_world() -> void:
 
 func _river_crossing() -> void:
 	var water := ShaderMaterial.new()
+	river_surface = water
 	water.shader = preload("res://world/river.gdshader")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

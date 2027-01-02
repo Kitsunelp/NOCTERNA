@@ -53,6 +53,16 @@ func _run() -> void:
 		for i in 90:
 			player.step_motion(dt,Vector2.ZERO,false,false)
 		assert(player.is_on_floor())
+	var falls := InputEventKey.new()
+	falls.pressed = true
+	falls.keycode = KEY_B
+	demo._unhandled_input(falls)
+	await physics_frame
+	await physics_frame
+	for i in 60:
+		player.step_motion(dt,Vector2.ZERO,false,false)
+	assert(player.is_on_floor() and absf(player.position.y-11)<0.1)
+	assert(demo.landscape.has_node("Veilwater"))
 	for target in [-91,-182,-700,28]:
 		demo._travel(target)
 		await physics_frame
